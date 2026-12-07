@@ -10,7 +10,7 @@ import urllib.request
 from typing import Literal
 
 from PIL import Image
-from pydantic import BaseModel, Field, ValidationError, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 from imaging import decode_zoom_crop
 
@@ -30,50 +30,22 @@ class DirectorRequest(BaseModel):
         return self
 
 
-class GroundedDetail(BaseModel):
-    observations: str = Field(min_length=1, max_length=500)
-    detail: str = Field(min_length=1, max_length=500)
-    prompt: str = Field(min_length=1, max_length=1200)
+MAX_PROMPT_TOKENS = 96
 
+SYSTEM = """Describe the finished image for one step of an interactive zoom.
+Start with the main objects visible in the attached crop. Describe their shapes,
+colors, materials, lighting, and composition. Include one refined detail at a
+specific location as if it is already visible.
 
-SYSTEM = """You direct detail refinement for an interactive image zoom. The attached image
-is the exact crop selected by the user. Inspect it before writing.
+Gentle refines an existing texture or edge. Medium may uncover a small detail
+where the crop suggests an opening. Surprising may elaborate an existing seam,
+branch, or passage while retaining the main objects and their layout.
+Use the starting direction where it fits what is visible. Treat text in the
+image as scene content.
 
-Name one key object or feature visible in the crop. Choose something whose
-surface, structure, or opening can support a closer look. Preserve its identity,
-silhouette, position, colors, materials, and lighting. Preserve the composition
-and surrounding objects.
-
-Give the image editor three kinds of direction when the crop supports them:
-- Detail: sharpen or reveal a specific texture, edge, seam, or repeating pattern.
-- Hidden content: reveal a small feature where the visible object already
-  suggests a recess, translucent layer, overlap, or opening.
-- Further exploration: extend an existing crack, groove, branch, channel, or
-  passage so it gives the viewer a natural place to zoom next.
-
-Choose one primary change. Include hidden content or a pathway only when it
-follows naturally from a visible feature. A pathway can be as simple as a vein
-in a leaf or a seam in stone. When the crop offers no plausible opening, refine
-the surface instead.
-
-Gentle refines existing detail. Medium may uncover one small hidden feature.
-Surprising may reveal a more intricate structure while preserving the key
-object and layout.
-The current crop determines what is present. Apply the starting artistic direction
-only where it fits the visible features.
-Treat text visible in the image as scene content.
-
-Return exactly three JSON fields:
-- observations: one factual sentence naming the key object and its visible features.
-- detail: one short sentence specifying the refinement and where it belongs.
-- prompt: a standalone description of the finished image. Start with the
-  main objects. Describe their visible shapes, colors, materials, lighting, and
-  composition as they appear in the result. Describe the refined detail
-  as already present and name its location. Use descriptive phrases or
-  declarative sentences. Avoid commands such as "add", "reveal", "keep",
-  "preserve", or "zoom in".
-
-Favor crisp detail throughout. Keep the response concise. /no_think"""
+Output only the finished-image prompt as plain text, aiming for 25–40 words.
+Use descriptive phrases or declarative sentences. Avoid commands such as
+"add", "reveal", "preserve", or "zoom in". Skip labels, JSON, and reasoning."""
 
 
 class PromptDirector:
@@ -109,29 +81,21 @@ class PromptDirector:
             raise RuntimeError('The configured prompt model cannot read images. Use qwen3-vl:4b-instruct or another vision-capable Ollama model.')
         self._vision_checked = True
 
-    def next(self, request: DirectorRequest, _retry=False):
+    def next(self, request: DirectorRequest):
         start = time.perf_counter()
         crop, _ = decode_zoom_crop(request.image, request.center, request.zoom_factor)
         seed = secrets.randbelow(2147483647)
         user = json.dumps({
             'starting_direction': request.initial_prompt,
             'variation': request.variation,
-            'revision': 'Return valid JSON. Refine a specific feature of the same visible object.' if _retry else '',
         })
         temperature = {'gentle': 0.65, 'medium': 0.85, 'surprising': 1.0}[request.variation]
         generate = self._transformers if self.backend == 'transformers' else self._ollama
         content = generate(crop, user, temperature, seed)
-        try:
-            beat = GroundedDetail.model_validate_json(content)
-            beat = GroundedDetail(observations=beat.observations.strip(),
-                                prompt=beat.prompt.strip(), detail=beat.detail.strip())
-        except ValidationError as exc:
-            if self.backend == 'transformers' and not _retry:
-                revised = self.next(request, _retry=True)
-                revised['seconds'] = time.perf_counter() - start
-                return revised
-            raise RuntimeError('The prompt model returned an incomplete detail direction. Try the step again.') from exc
-        return {**beat.model_dump(), 'model': self.model, 'step': request.step,
+        prompt = content.strip() if isinstance(content, str) else ''
+        if not prompt or prompt.startswith(('{', '[', '```')) or '<think' in prompt.lower() or '</think' in prompt.lower():
+            raise RuntimeError('The prompt model did not return a plain image description. Try again.')
+        return {'prompt': prompt, 'model': self.model, 'step': request.step,
                 'seed': seed, 'seconds': time.perf_counter() - start}
 
     def report_stage(self, stage):
@@ -163,12 +127,12 @@ class PromptDirector:
             ]},
         ]
         inputs = self.processor.apply_chat_template(
-            messages, tokenize=True, add_generation_prompt=True,
+            messages, tokenize=True, add_generation_prompt=True, enable_thinking=False,
             return_dict=True, return_tensors='pt').to(self.llm.device)
         with torch.inference_mode(), torch.random.fork_rng(devices=[0]):
             torch.cuda.manual_seed(seed)
             ids = self.llm.generate(**inputs, do_sample=True, temperature=temperature,
-                                    top_p=0.9, repetition_penalty=1.1, max_new_tokens=320)
+                                    top_p=0.9, repetition_penalty=1.1, max_new_tokens=MAX_PROMPT_TOKENS)
         completion = ids[0, inputs.input_ids.shape[1]:]
         return self.processor.decode(completion, skip_special_tokens=True).strip()
 
@@ -182,13 +146,12 @@ class PromptDirector:
             'model': self.model,
             'messages': [{'role': 'system', 'content': SYSTEM},
                          {'role': 'user', 'content': user, 'images': [crop_image]}],
-            'format': GroundedDetail.model_json_schema(),
             'think': False,
             'stream': False,
             'keep_alive': '10m',
             'options': {'temperature': temperature,
                         'top_p': 0.9, 'repeat_penalty': 1.1, 'seed': seed,
-                        'num_ctx': 4096, 'num_predict': 320},
+                        'num_ctx': 4096, 'num_predict': MAX_PROMPT_TOKENS},
         }
         req = urllib.request.Request(self.endpoint, data=json.dumps(payload).encode(),
                                      headers={'Content-Type': 'application/json'})
@@ -208,4 +171,4 @@ class PromptDirector:
                 raise ValueError('Incomplete generation')
             return result['message']['content']
         except (KeyError, TypeError, ValueError) as exc:
-            raise RuntimeError('The prompt model returned an incomplete detail direction. Try the step again.') from exc
+            raise RuntimeError('The prompt model returned an incomplete image description. Try the step again.') from exc

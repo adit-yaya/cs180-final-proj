@@ -5,9 +5,7 @@ let detailStep = 0;
 let firstFrameReference = null;
 function resetDetails() {
   detailStep = 0;
-  $('detailHeading').textContent = 'Detail direction appears after your next zoom.';
-  $('detailDirection').textContent = ''; $('usedPrompt').textContent = '';
-  $('cropObservation').textContent = '';
+  $('usedPrompt').textContent = '';
   $('promptDetails').open = false;
 }
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -27,7 +25,10 @@ function setBusy(value) {
   document.querySelectorAll('input, textarea, select, button').forEach(el => el.disabled = value);
 }
 $('upload').onchange = async e => {
-  const file = e.target.files[0]; if (!file) return;
+  const file = e.target.files[0]; if (!file || busy) return;
+  e.target.value = '';
+  $('uploadError').textContent = '';
+  setBusy(true);
   const url = URL.createObjectURL(file);
   try {
     const im = await loadImage(url), s = Math.min(im.width, im.height);
@@ -45,8 +46,12 @@ $('upload').onchange = async e => {
     result = null; center = [0.5,0.5]; resetDetails();
     $('view').value = 'image'; draw();
     $('status').textContent = 'Choose a region and zoom. First diffusion call downloads/loads the model.';
-  } catch (e) { $('status').textContent = e.message; }
-  finally { URL.revokeObjectURL(url); }
+  } catch (e) {
+    $(current ? 'status' : 'uploadError').textContent = e.message;
+  } finally {
+    URL.revokeObjectURL(url);
+    setBusy(false);
+  }
 };
 canvas.onpointerdown = e => {
   if (busy || !current) return;
@@ -190,16 +195,8 @@ async function generate() {
     await zoom.finish(image, data.crop);
     firstFrameReference = null;
     current = image; result = {image, raw, baseline}; center = [0.5,0.5];
-    if (nextDetail) {
-      detailStep += 1;
-      $('detailHeading').textContent = `Detail direction · Step ${detailStep}`;
-      $('detailDirection').textContent = nextDetail.detail;
-    } else {
-      $('detailHeading').textContent = payload.backend === 'upscale' ? 'Lanczos only · detail refinement paused' : 'Fixed prompt · detail refinement paused';
-      $('detailDirection').textContent = '';
-    }
+    if (nextDetail) detailStep += 1;
     $('usedPrompt').textContent = payload.prompt;
-    $('cropObservation').textContent = nextDetail ? `Visible in selected crop: ${nextDetail.observations}` : '';
     $('promptDetails').open = false;
     const elapsed = ms => `${(ms / 1000).toFixed(2)}s`;
     const timing = [

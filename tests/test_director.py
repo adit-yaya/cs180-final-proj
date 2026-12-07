@@ -32,23 +32,20 @@ class DirectorTests(unittest.TestCase):
         values.update(overrides)
         return DirectorRequest(**values)
 
-    def mock_ollama(self, send, beats=None):
-        bodies = iter(beats or [{'observations': 'A red surface fills the crop.',
-                                'detail': 'A fine amber grain glints on the red surface.',
-                                'prompt': 'Fine amber grains glint across a crimson surface in warm light.'}])
+    def mock_ollama(self, send, prompts=None):
+        bodies = iter(prompts or ['Fine amber grains glint across a crimson surface in warm light.'])
         calls = []
         def reply(req, **kwargs):
             if req.full_url.endswith('/api/show'):
                 return response({'capabilities': ['completion', 'vision']})
             calls.append(json.loads(req.data))
-            beat = next(bodies)
             return response({'done': True, 'done_reason': 'stop',
-                             'message': {'content': json.dumps(beat)}})
+                             'message': {'content': next(bodies)}})
         send.side_effect = reply
         return calls
 
     @patch('director.urllib.request.urlopen')
-    def test_local_structured_prompt_uses_current_crop_and_starting_direction(self, send):
+    def test_local_plain_prompt_uses_current_crop_and_starting_direction(self, send):
         calls = self.mock_ollama(send)
         out = PromptDirector().next(self.request())
         payload = calls[0]
@@ -57,16 +54,17 @@ class DirectorTests(unittest.TestCase):
         self.assertEqual(context['variation'], 'medium')
         self.assertFalse(payload['think'])
         self.assertFalse(payload['stream'])
-        self.assertEqual(payload['format']['required'], ['observations', 'detail', 'prompt'])
+        self.assertNotIn('format', payload)
+        self.assertEqual(payload['options']['num_predict'], 96)
         crop = Image.open(io.BytesIO(base64.b64decode(payload['messages'][1]['images'][0])))
         self.assertEqual(crop.size, (256, 256))
         self.assertEqual(crop.getpixel((128, 128)), (255, 0, 0))
-        self.assertEqual(out['observations'], 'A red surface fills the crop.')
+        self.assertEqual(out['prompt'], 'Fine amber grains glint across a crimson surface in warm light.')
+        self.assertEqual(set(out), {'prompt', 'model', 'step', 'seed', 'seconds'})
 
     @patch('director.urllib.request.urlopen')
     def test_changing_click_changes_pixels_given_to_model(self, send):
-        beat = {'observations': 'A colored surface.', 'detail': 'A delicate texture.', 'prompt': 'Fine surface texture.'}
-        calls = self.mock_ollama(send, [beat, beat])
+        calls = self.mock_ollama(send, ['Fine surface texture.'] * 2)
         director = PromptDirector()
         director.next(self.request(center=(0.25, 0.5), zoom_factor=2))
         director.next(self.request(center=(0.75, 0.5), zoom_factor=4))
@@ -86,15 +84,14 @@ class DirectorTests(unittest.TestCase):
                 np.testing.assert_array_equal(np.asarray(generate.call_args.args[0]), np.asarray(crop))
 
     @patch('director.urllib.request.urlopen')
-    def test_legacy_history_is_ignored_even_if_detail_repeats(self, send):
+    def test_legacy_history_is_ignored(self, send):
         prior = {'detail': 'Finer grain along the edge.', 'prompt': 'A red edge with finer grain.'}
-        result = {'observations': 'A red surface.', **prior}
-        calls = self.mock_ollama(send, [result])
+        calls = self.mock_ollama(send, [prior['prompt']])
         out = PromptDirector().next(self.request(history=[prior]))
-        self.assertEqual(out['detail'], prior['detail'])
+        self.assertEqual(out['prompt'], prior['prompt'])
         self.assertEqual(len(calls), 1)
         context = json.loads(calls[0]['messages'][1]['content'])
-        self.assertEqual(set(context), {'starting_direction', 'variation', 'revision'})
+        self.assertEqual(set(context), {'starting_direction', 'variation'})
         self.assertNotIn(prior['detail'], json.dumps(calls[0]))
 
     @patch('director.urllib.request.urlopen')
@@ -126,15 +123,15 @@ class DirectorTests(unittest.TestCase):
             PromptDirector().next(self.request())
 
     @patch('director.urllib.request.urlopen')
-    def test_rejects_incomplete_or_invalid_directions(self, send):
+    def test_rejects_incomplete_or_invalid_prompts(self, send):
         for body in [
             {'done': True, 'done_reason': 'length', 'message': {'content': '{}'}},
             {'done': True, 'message': {'content': '{"prompt": "only a prompt"}'}},
-            {'done': True, 'message': {'content': '{"observations":" ","prompt":" ","detail":" "}'}},
+            {'done': True, 'message': {'content': '  '}},
         ]:
             with self.subTest(body=body):
                 send.side_effect = lambda req, **kw: response({'capabilities': ['vision']} if req.full_url.endswith('/api/show') else body)
-                with self.assertRaisesRegex(RuntimeError, 'incomplete detail direction'):
+                with self.assertRaisesRegex(RuntimeError, 'incomplete image description|plain image description'):
                     PromptDirector().next(self.request())
 
 

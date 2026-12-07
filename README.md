@@ -4,8 +4,8 @@
 
 1. Open [Google Colab](https://colab.research.google.com/), choose **File → Upload notebook**, and select [Generative_Zoom.ipynb](Generative_Zoom.ipynb) from this project. The notebook pulls the Python app, browser UI, and dependency files from the repository’s `main` branch.
 2. Choose **Runtime → Change runtime type**, select an L4 or A100 for the default PixelDistill backend, save, and connect. Choose **Runtime → Run all**. The setup cell prints the assigned GPU, installs the dependencies, and the final code cell displays the demo.
-3. Upload a photo in the demo, enter a starting direction or choose a preset, and leave **Evolve prompt each zoom** enabled. The demo defaults to **PixelDistill** and **4×**. On a T4, set the notebook’s warm-up backend to `diffusion` and use **Diffusion · SD-Turbo**. Click a detail in the image. The first click downloads and loads the selected models. Later clicks reuse them.
-4. Click the result to continue. The detail panel shows the latest refinement, and **Prompt used for the last image** shows what Qwen sent to diffusion. Use **Reset detail panel** to clear the panel while keeping the current image.
+3. Upload a photo in the demo, enter a starting direction or choose a preset, and leave **Evolve prompt each zoom** enabled. The demo defaults to **PixelDistill** and **4×**. On a T4, the notebook starts with **Diffusion · SD-Turbo**. Click a detail in the image. The first click downloads and loads the selected models. Later clicks reuse them.
+4. Click the result to continue. Open **Settings → Prompt used for the last image** to see what Qwen sent to the image model. Use **Reset detail panel** to clear the panel while keeping the current image.
 5. Keep the runtime connected while using the demo. When finished, choose **Runtime → Disconnect and delete runtime** to release the GPU. A fresh runtime downloads the weights again.
 
 Colab runs Qwen3-VL-4B through Transformers with 4-bit weights and runs diffusion on the same GPU. Both models download directly from Hugging Face. The hosted demo uses Colab's built-in port proxy. For a quick UI check, select **Lanczos only** and click the image. If a larger image model exhausts GPU memory, rerun **Start the demo** and select SD-Turbo. To see server output, run `print(log.read_text()[-4000:])` in a new cell.
@@ -15,7 +15,7 @@ After pushing code changes to GitHub, rerun **Get the demo from GitHub** and **S
 ### PixelDistill in Colab
 
 1. Select an L4, A100, or another CUDA GPU with native BF16 support and enough memory for Iris-3B and its text encoder.
-2. Upload `mixtillation_BB_ema_6k.pt` to `/content` in Colab’s Files panel. For mounted Drive, enter the checkpoint’s full path in **Install PixelDistill**.
+2. Place `mixtillation_BB_ema_6k.pt` in **My Drive**. The notebook mounts Drive and reads it directly. To use another location, set the full path in **Set up PixelDistill from Google Drive**.
 3. Run all cells and choose **PixelDistill · Iris-3B · 1024×1024** under **Backend**. Start with one refinement step. The first request downloads the base Iris weights and its text encoder. If VRAM is tight, restart the demo and disable **Evolve prompt each zoom** before the first click to avoid loading the separate Qwen prompt director.
 
 The backend uses the Iris-3B loader and LoRA from [PixelDistill’s inference branch](https://github.com/Nizben/PixelDistill/tree/819d8ced73a9b72cc7ca90d953d9f531da09ee2b). It upscales the selected crop to 1024×1024, then noises it at one of the final three points on the checkpoint’s sampling grid. More steps start from more noise. The checkpoint stays separate from the notebook and Git. On a local CUDA setup with Iris installed, set `ZOOM_PIXELDISTILL_CHECKPOINT` to override the checkpoint path or `ZOOM_IRIS_MODEL` to use a local Iris weights directory.
@@ -28,7 +28,7 @@ The demo opens while model loading and a one-step test inference run in the
 background. Warm-up uses only the selected image model. Local runs can opt in
 with `ZOOM_WARMUP_BACKEND=diffusion ./run.sh`.
 
-The demo reports Qwen round-trip time, model load, inference, post-processing,
+Open **Settings** in the demo to see Qwen round-trip time, model load, inference, post-processing,
 click-to-ready time including transfer and decoding, and reveal time. The server
 writes JSON events for warm-up, Qwen, and image generation to Colab's `log`.
 To try a smaller prompt director, select Qwen3-VL-2B-Instruct in the
@@ -78,7 +78,7 @@ ollama pull qwen3-vl:4b-instruct
 `./run.sh` starts the local Ollama service if necessary. Qwen runs on
 `http://127.0.0.1:11434`; no cloud model or API key is used. Set
 `ZOOM_PROMPT_MODEL` before launch to choose another installed Ollama model that
-supports vision, structured output and non-thinking generation. Text-only models
+supports vision and non-thinking generation. Text-only models
 are rejected explicitly; there is no silent text-only fallback.
 
 - **Starting artistic direction** stays constant until you edit it. Qwen names a
@@ -92,10 +92,8 @@ are rejected explicitly; there is no silent text-only fallback.
   sees the same unsharpened crop used for image editing, along
   with the starting direction and selected variation. Previous generated prompts
   and detail directions are omitted from the model input.
-- Qwen returns factual crop observations, a short detail direction, and the
-  standalone prompt sent to diffusion. The detail panel shows the latest
-  direction. Open **Prompt used for the last image** to see the exact prompt
-  and crop observations.
+- Qwen returns a single plain-text description of the finished image, targeting
+  25–40 words. Open **Prompt used for the last image** to see the exact text.
 - The detail panel updates after a successful edit. Uploading a new image,
   editing the starting direction, or choosing **Reset detail panel** clears it. Disabling
   prompt evolution uses the starting prompt for each edit.
