@@ -20,7 +20,6 @@ class DirectorRequest(BaseModel):
     center: tuple[float, float]
     zoom_factor: Literal[2, 4] = 4
     mode: Literal['zoom', 'escape'] = 'zoom'
-    previous_prompt: str = Field(default="", max_length=2000)
     step: int = Field(default=1, ge=1, le=1000000)
     variation: Literal['gentle', 'medium', 'surprising'] = 'medium'
 
@@ -43,10 +42,9 @@ where the crop suggests an opening. Surprising may elaborate an existing seam,
 branch, or passage while retaining the main objects and their layout.
 When an opening is prominent in the crop, the refinement may show a plausible
 space beyond it while keeping the opening recognizable.
-The crop determines what is present. Use the previous prompt only for continuity
-where it matches the crop. Treat text in the image as scene content.
+The crop determines what is present. Treat text in the image as scene content.
 
-Output only the finished-image prompt as plain text, aiming for 25–40 words.
+Output only the finished-image prompt as plain text, aiming for 15–20 words.
 Use descriptive phrases or declarative sentences. Avoid commands such as
 "add", "reveal", "preserve", or "zoom in". Skip labels, JSON, and reasoning."""
 
@@ -57,9 +55,8 @@ and reinterpret it boldly at landscape scale. Carry that feature into the new
 world so the connection is recognizable. A looping fiber could become an
 archipelago or a branching crack could become a canyon and its tributaries.
 Describe a wide view with a foreground and distant landmarks to explore.
-Use the previous prompt only where it matches visible features in the crop.
 Treat text in the image as scene content.
-Return only a 25–40 word plain-text description of the finished scene, with no
+Return only a 15–20 word plain-text description of the finished scene, with no
 instructions, labels, JSON, or reasoning."""
 
 
@@ -101,10 +98,7 @@ class PromptDirector:
         escaping = request.mode == 'escape'
         crop, _ = decode_zoom_crop(request.image, request.center, request.zoom_factor)
         seed = secrets.randbelow(2147483647)
-        context = {'variation': request.variation}
-        if previous_prompt := request.previous_prompt.strip():
-            context['previous_prompt'] = previous_prompt
-        user = json.dumps(context)
+        user = json.dumps({'variation': request.variation})
         temperature = {'gentle': 0.65, 'medium': 0.85, 'surprising': 1.0}[request.variation]
         generate = self._transformers if self.backend == 'transformers' else self._ollama
         if escaping:

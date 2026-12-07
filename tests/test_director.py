@@ -44,13 +44,13 @@ class DirectorTests(unittest.TestCase):
         return calls
 
     @patch('director.urllib.request.urlopen')
-    def test_local_plain_prompt_uses_current_crop_and_previous_prompt(self, send):
+    def test_local_plain_prompt_uses_current_crop(self, send):
         calls = self.mock_ollama(send)
-        request = self.request(previous_prompt='Crimson paint on a weathered surface.')
+        request = self.request()
         out = PromptDirector().next(request)
         payload = calls[0]
         context = json.loads(payload['messages'][1]['content'])
-        self.assertEqual(context['previous_prompt'], request.previous_prompt)
+        self.assertEqual(set(context), {'variation'})
         self.assertEqual(context['variation'], 'medium')
         self.assertFalse(payload['think'])
         self.assertFalse(payload['stream'])
@@ -99,7 +99,7 @@ class DirectorTests(unittest.TestCase):
     def test_first_zoom_ignores_legacy_starting_direction_and_history(self, send):
         prior = {'detail': 'Finer grain along the edge.', 'prompt': 'A red edge with finer grain.'}
         calls = self.mock_ollama(send, [prior['prompt']])
-        out = PromptDirector().next(self.request(history=[prior], initial_prompt='An ancient moss forest'))
+        out = PromptDirector().next(self.request(history=[prior], initial_prompt='An ancient moss forest', previous_prompt=prior['prompt']))
         self.assertEqual(out['prompt'], prior['prompt'])
         self.assertEqual(len(calls), 1)
         context = json.loads(calls[0]['messages'][1]['content'])
