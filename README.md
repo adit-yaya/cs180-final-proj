@@ -2,7 +2,7 @@
 
 ## Run in Google Colab
 
-1. Open [Google Colab](https://colab.research.google.com/), choose **File → Upload notebook**, and select [Generative_Zoom.ipynb](Generative_Zoom.ipynb) from this project. The notebook includes the Python app, browser UI, and dependency files. You can share just the notebook with a partner.
+1. Open [Google Colab](https://colab.research.google.com/), choose **File → Upload notebook**, and select [Generative_Zoom.ipynb](Generative_Zoom.ipynb) from this project. The notebook pulls the Python app, browser UI, and dependency files from the repository’s `main` branch.
 2. Choose **Runtime → Change runtime type**, select an L4 or A100 for the default PixelDistill backend, save, and connect. Choose **Runtime → Run all**. The setup cell prints the assigned GPU, installs the dependencies, and the final code cell displays the demo.
 3. Upload a photo in the demo, enter a starting direction or choose a preset, and leave **Evolve prompt each zoom** enabled. The demo defaults to **PixelDistill** and **4×**. On a T4, set the notebook’s warm-up backend to `diffusion` and use **Diffusion · SD-Turbo**. Click a detail in the image. The first click downloads and loads the selected models. Later clicks reuse them.
 4. Click the result to continue. The detail panel shows the latest refinement, and **Prompt used for the last image** shows what Qwen sent to diffusion. Use **Reset detail panel** to clear the panel while keeping the current image.
@@ -10,7 +10,7 @@
 
 Colab runs Qwen3-VL-4B through Transformers with 4-bit weights and runs diffusion on the same GPU. Both models download directly from Hugging Face. The hosted demo uses Colab's built-in port proxy. For a quick UI check, select **Lanczos only** and click the image. If a larger image model exhausts GPU memory, rerun **Start the demo** and select SD-Turbo. To see server output, run `print(log.read_text()[-4000:])` in a new cell.
 
-After editing the app, static assets, or requirements, run `python3 scripts/refresh_colab.py` and include the updated notebook when sharing your changes.
+After pushing code changes to GitHub, rerun **Get the demo from GitHub** and **Start the demo** in the same Colab runtime. Rerun the setup cells between them if dependencies changed. The checkpoint in `/content` or on mounted Drive stays available.
 
 ### PixelDistill in Colab
 
