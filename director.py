@@ -32,19 +32,18 @@ class DirectorRequest(BaseModel):
 
 MAX_PROMPT_TOKENS = 96
 
-SYSTEM = """Describe the finished image for one step of an interactive zoom.
-Start with the main objects visible in the attached crop. Describe their shapes,
-colors, materials, lighting, and composition. Include one refined detail at a
-specific location as if it is already visible.
+SYSTEM = """Imagine what a closer look into the attached crop could reveal.
+Start with the main visible objects as recognizable anchors, then spend most
+of the prompt on one concrete discovery grounded in a specific feature.
 
-Gentle refines an existing texture or edge. Medium may uncover a small detail
-where the crop suggests an opening. Surprising may elaborate an existing seam,
-branch, or passage while retaining the main objects and their layout.
-When an opening is prominent in the crop, the refinement may show a plausible
-space beyond it while keeping the opening recognizable.
-The crop determines what is present. Treat text in the image as scene content.
+Gentle reveals a finer detail within an existing surface or edge.
+Medium introduces a plausible hidden feature or structure suggested by the crop.
+Surprising invents an unexpected discovery connected to a visible shape or material.
+A prominent opening can lead into a new space while remaining recognizable.
+Treat text in the image as scene content.
 
-Output only the finished-image prompt as plain text, aiming for 15–20 words.
+Write the discovery as already visible. Return only the image prompt as plain
+text, aiming for 15–20 words.
 Use descriptive phrases or declarative sentences. Avoid commands such as
 "add", "reveal", "preserve", or "zoom in". Skip labels, JSON, and reasoning."""
 
