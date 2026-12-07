@@ -1,9 +1,11 @@
 """Lazy model loading: the baseline needs neither torch nor model downloads."""
 import os
 import time
+from pathlib import Path
 from imaging import sharpen_input
 from PIL import Image
 
+PIXELDISTILL_CHECKPOINT = "mixtillation_BB_ema_6k.pt"
 Z_IMAGE = "Tongyi-MAI/Z-Image-Turbo"
 
 class Generator:
@@ -16,6 +18,8 @@ class Generator:
     def generate(self, image, prompt, refinement_steps, seed, backend, sharpen=1.5):
         if backend == 'upscale':
             return image.copy(), {'model': 'Lanczos baseline', 'load_seconds': 0, 'inference_seconds': 0, 'denoising_steps': 0, 'start_timestep': None}
+        if backend == 'pixeldistill':
+            return self.generate_pixeldistill(image, prompt, refinement_steps, seed, sharpen)
         import torch
         is_z_image = backend == 'z-image'
         model_id = Z_IMAGE if is_z_image else self.model_id
@@ -73,3 +77,37 @@ class Generator:
             'denoising_steps': len(used_timesteps),
             'start_timestep': used_timesteps[0] if used_timesteps else None,
             'inference_seconds': time.perf_counter()-start}
+
+    def generate_pixeldistill(self, image, prompt, steps, seed, sharpen):
+        import numpy as np
+        import torch
+
+        checkpoint = Path(os.environ.get(
+            'ZOOM_PIXELDISTILL_CHECKPOINT', Path(__file__).with_name(PIXELDISTILL_CHECKPOINT)
+        )).expanduser()
+        if not checkpoint.is_file():
+            raise ValueError(f'PixelDistill checkpoint not found: {checkpoint}. Set its path in the Colab setup cell.')
+        if not torch.cuda.is_available() or not torch.cuda.is_bf16_supported(including_emulation=False):
+            raise RuntimeError('PixelDistill needs a CUDA GPU with native BF16 support, such as an A100.')
+        if self.pipe is not None and self.loaded_model != 'pixeldistill':
+            self.pipe = None
+
+        load_seconds = 0
+        if self.pipe is None:
+            from iris_student import IrisStudent
+            start = time.perf_counter()
+            self.pipe = IrisStudent(checkpoint, os.environ.get('ZOOM_IRIS_MODEL', 'speridlabs/iris-3b'))
+            self.loaded_model = 'pixeldistill'
+            load_seconds = time.perf_counter() - start
+
+        start = time.perf_counter()
+        image = image.resize((1024, 1024), Image.Resampling.LANCZOS)
+        image = sharpen_input(image, sharpen)
+        pixels = torch.from_numpy(np.array(image)).permute(2, 0, 1).unsqueeze(0).float()
+        source = pixels / 127.5 - 1
+        output = self.pipe([prompt], [seed], source=source, steps=steps)
+        return Image.fromarray(output[0]), {
+            'model': 'PixelDistill · Iris-3B', 'load_seconds': load_seconds,
+            'denoising_steps': steps, 'start_timestep': 1000 * self.pipe.grid[-steps - 1],
+            'inference_seconds': time.perf_counter() - start,
+        }

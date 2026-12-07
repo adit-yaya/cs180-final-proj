@@ -202,7 +202,8 @@ $('evolvePrompt').onchange = resetDetails;
 
 $('backend').onchange = () => {
   const steps = $('refinementSteps');
-  const maxSteps = $('backend').value === 'z-image' ? 8 : 4;
+  const backend = $('backend').value;
+  const maxSteps = { 'z-image': 8, pixeldistill: 3 }[backend] ?? 4;
   const selected = Math.min(Number(steps.value), maxSteps);
   steps.replaceChildren(...Array.from({length: maxSteps}, (_, index) => {
     const count = index + 1;

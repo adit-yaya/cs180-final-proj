@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOK = ROOT / "Generative_Zoom.ipynb"
 FILES = (
-    "app.py", "director.py", "generator.py", "imaging.py",
+    "app.py", "director.py", "generator.py", "imaging.py", "iris_student.py",
     "static/index.html", "static/app.js", "requirements.txt",
     "requirements-model.txt", "requirements-colab.txt",
 )

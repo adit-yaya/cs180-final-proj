@@ -5,3 +5,6 @@ data/
 
 .DS_Store
 .env
+
+/PixelDistill/
+/mixtillation_BB_ema_6k.pt

@@ -12,6 +12,14 @@ Colab runs Qwen3-VL-4B through Transformers with 4-bit weights and runs diffusio
 
 After editing the app, static assets, or requirements, run `python3 scripts/refresh_colab.py` and include the updated notebook when sharing your changes.
 
+### PixelDistill in Colab
+
+1. Select an A100 or another CUDA GPU with native BF16 support and enough memory for Iris-3B and its text encoder.
+2. Upload `mixtillation_BB_ema_6k.pt` to `/content` in Colab’s Files panel. For mounted Drive, enter the checkpoint’s full path in **Install PixelDistill**.
+3. Run all cells and choose **PixelDistill · Iris-3B · 1024×1024** under **Backend**. Start with one refinement step. The first request downloads the base Iris weights and its text encoder. If VRAM is tight, restart the demo and disable **Evolve prompt each zoom** before the first click to avoid loading the separate Qwen prompt director.
+
+The backend uses the Iris-3B loader and LoRA from [PixelDistill’s inference branch](https://github.com/Nizben/PixelDistill/tree/819d8ced73a9b72cc7ca90d953d9f531da09ee2b). It upscales the selected crop to 1024×1024, then noises it at one of the final three points on the checkpoint’s sampling grid. More steps start from more noise. The checkpoint stays separate from the notebook and Git. On a local CUDA setup with Iris installed, set `ZOOM_PIXELDISTILL_CHECKPOINT` to override the checkpoint path or `ZOOM_IRIS_MODEL` to use a local Iris weights directory.
+
 ## Run locally
 
 From the project directory on a Mac with the local environment installed, run:

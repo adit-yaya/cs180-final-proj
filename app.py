@@ -25,7 +25,7 @@ class Request(BaseModel):
     center: Tuple[float, float]
     zoom_factor: Literal[2, 4] = 2
     prompt: str = Field(max_length=2000)
-    backend: Literal['upscale', 'diffusion', 'z-image'] = 'diffusion'
+    backend: Literal['upscale', 'diffusion', 'z-image', 'pixeldistill'] = 'diffusion'
     refinement_steps: int = Field(default=3, ge=1, le=8)
     seed: int = Field(default=42, ge=0, le=2147483647)
     sharpen: float = Field(default=1.5, ge=0, le=3)
@@ -37,6 +37,8 @@ class Request(BaseModel):
             raise ValueError('Center must lie inside the image')
         if self.backend == "diffusion" and self.refinement_steps > 4:
             raise ValueError("SD-Turbo supports up to four refinement steps")
+        if self.backend == "pixeldistill" and self.refinement_steps > 3:
+            raise ValueError("PixelDistill supports up to three crop refinement steps")
         return self
 
 def encode(image):
