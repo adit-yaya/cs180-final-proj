@@ -99,12 +99,22 @@ class DirectorTests(unittest.TestCase):
     def test_first_zoom_ignores_legacy_starting_direction_and_history(self, send):
         prior = {'detail': 'Finer grain along the edge.', 'prompt': 'A red edge with finer grain.'}
         calls = self.mock_ollama(send, [prior['prompt']])
-        out = PromptDirector().next(self.request(history=[prior], initial_prompt='An ancient moss forest', previous_prompt=prior['prompt']))
+        out = PromptDirector().next(self.request(history=[prior], initial_prompt='An ancient moss forest'))
         self.assertEqual(out['prompt'], prior['prompt'])
         self.assertEqual(len(calls), 1)
         context = json.loads(calls[0]['messages'][1]['content'])
         self.assertEqual(set(context), {'variation'})
         self.assertNotIn(prior['detail'], json.dumps(calls[0]))
+
+    @patch('director.urllib.request.urlopen')
+    def test_previous_prompt_is_sent_as_low_detail_context(self, send):
+        prior = 'A painted train with a narrow brass window frame.'
+        calls = self.mock_ollama(send)
+        PromptDirector().next(self.request(previous_prompt=prior))
+        messages = calls[0]['messages']
+        self.assertIn('When the crop is nearly uniform', ' '.join(messages[0]['content'].split()))
+        self.assertEqual(json.loads(messages[1]['content']),
+                         {'variation': 'medium', 'previous_prompt': prior})
 
     @patch('director.urllib.request.urlopen')
     def test_text_only_model_is_rejected_instead_of_ignoring_image(self, send):

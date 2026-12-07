@@ -20,6 +20,7 @@ class DirectorRequest(BaseModel):
     center: tuple[float, float]
     zoom_factor: Literal[2, 4] = 4
     mode: Literal['zoom', 'escape'] = 'zoom'
+    previous_prompt: str = Field(default='', max_length=2000)
     step: int = Field(default=1, ge=1, le=1000000)
     variation: Literal['gentle', 'medium', 'surprising'] = 'medium'
 
@@ -43,6 +44,9 @@ Medium introduces a distinct new feature, object, or space suggested by the crop
 Surprising introduces an unexpected structure or space linked to a visible
 feature by its shape, material, or direction.
 Keep the main objects recognizable. Treat text in the crop as scene content.
+Use the previous prompt as guidance for where the viewer came from.
+When the crop is nearly uniform, use the previous scene to infer what surface
+or space this might be, then describe one new, contrasting feature that belongs there.
 
 Return only a 25–40 word image description. Name the main objects briefly,
 then describe the discovery as already visible and specify where it appears.
@@ -56,6 +60,8 @@ and reinterpret it boldly at landscape scale. Carry that feature into the new
 world so the connection is recognizable. A looping fiber could become an
 archipelago or a branching crack could become a canyon and its tributaries.
 Describe a wide view with a foreground and distant landmarks to explore.
+If the crop is nearly uniform, use the previous prompt as a clue for where
+the viewer came from and build a contrasting landmark inspired by that scene.
 Treat text in the image as scene content.
 Return only a 25–40 word plain-text description of the finished scene, with no
 instructions, labels, JSON, or reasoning."""
@@ -99,7 +105,10 @@ class PromptDirector:
         escaping = request.mode == 'escape'
         crop, _ = decode_zoom_crop(request.image, request.center, request.zoom_factor)
         seed = secrets.randbelow(2147483647)
-        user = json.dumps({'variation': request.variation})
+        context = {'variation': request.variation}
+        if previous_prompt := request.previous_prompt.strip():
+            context['previous_prompt'] = previous_prompt
+        user = json.dumps(context)
         temperature = {'gentle': 0.65, 'medium': 0.85, 'surprising': 1.0}[request.variation]
         generate = self._transformers if self.backend == 'transformers' else self._ollama
         if escaping:
