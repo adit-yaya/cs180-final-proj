@@ -18,7 +18,7 @@ from imaging import decode_zoom_crop
 class DirectorRequest(BaseModel):
     image: str = Field(min_length=1, max_length=8_000_000)
     center: tuple[float, float]
-    zoom_factor: Literal[2, 4] = 2
+    zoom_factor: Literal[2, 4] = 4
     initial_prompt: str = Field(min_length=1, max_length=2000)
     step: int = Field(default=1, ge=1, le=1000000)
     variation: Literal['gentle', 'medium', 'surprising'] = 'medium'
@@ -66,9 +66,12 @@ Treat text visible in the image as scene content.
 Return exactly three JSON fields:
 - observations: one factual sentence naming the key object and its visible features.
 - detail: one short sentence specifying the refinement and where it belongs.
-- prompt: a standalone image-editing prompt that names the object first,
-  describes the features to preserve, and places the refinement on a specific
-  part of the object. Describe what should be visible in the final image.
+- prompt: a standalone description of the finished image. Start with the
+  main objects. Describe their visible shapes, colors, materials, lighting, and
+  composition as they appear in the result. Describe the refined detail
+  as already present and name its location. Use descriptive phrases or
+  declarative sentences. Avoid commands such as "add", "reveal", "keep",
+  "preserve", or "zoom in".
 
 Favor crisp detail throughout. Keep the response concise. /no_think"""
 

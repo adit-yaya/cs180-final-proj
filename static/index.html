@@ -13,6 +13,7 @@
 <div class="layout"><main>
 <canvas id="canvas" width="1024" height="1024" aria-label="Image and selected zoom region"></canvas>
 <div id="compare"><label>View <select id="view"><option value="image">Blended result (next zoom starts here)</option><option value="raw">Raw generation</option><option value="baseline">Lanczos crop baseline</option></select></label></div>
+<small id="warmupStatus" role="status"></small>
 <p id="status" role="status">Load an image to begin. Images are center-cropped to a square.</p>
 </main><aside>
 <label>Starting image <input id="upload" type="file" accept="image/*"></label>
@@ -26,8 +27,8 @@
 <p id="detailDirection" style="margin:8px 0"></p>
 <details id="promptDetails"><summary>Prompt used for the last image</summary><p id="cropObservation" style="overflow-wrap:anywhere;margin:8px 0"></p><p id="usedPrompt" style="overflow-wrap:anywhere;margin:8px 0"></p></details>
 </div>
-<label>Backend <select id="backend"><option value="diffusion">Diffusion · SD-Turbo</option><option value="z-image">Z-Image-Turbo · 1024×1024</option><option value="pixeldistill">PixelDistill · Iris-3B · 1024×1024</option><option value="upscale">Lanczos only · no generation</option></select></label>
-<label>Zoom per click <select id="zoomFactor"><option value="2" selected>2×</option><option value="4">4×</option></select></label>
+<label>Backend <select id="backend"><option value="diffusion">Diffusion · SD-Turbo</option><option value="z-image">Z-Image-Turbo · 1024×1024</option><option value="pixeldistill" selected>PixelDistill · Iris-3B · 1024×1024</option><option value="upscale">Lanczos only · no generation</option></select></label>
+<label>Zoom per click <select id="zoomFactor"><option value="2">2×</option><option value="4" selected>4×</option></select></label>
 <label>Refinement steps
 <select id="refinementSteps">
 <option value="1">1 step</option>

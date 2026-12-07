@@ -9,24 +9,25 @@ from PIL import Image, ImageFilter
 FRAME_SIZE = 1024
 
 
-def decode_zoom_crop(encoded_image, center, zoom_factor=2):
-    """Return the original crop pixels and the source bounds used to select them."""
+def decode_zoom_crop(encoded_image, center, zoom_factor=4):
+    """Return crop pixels and the corresponding bounds in 1024px display coordinates."""
     if len(center) != 2 or not all(0 <= value <= 1 for value in center):
         raise ValueError('Center must lie inside the image')
     try:
         data = base64.b64decode(encoded_image.split(',')[-1], validate=True)
         with Image.open(io.BytesIO(data)) as source:
-            if source.size != (FRAME_SIZE, FRAME_SIZE):
-                raise ValueError('Expected a 1024 × 1024 input image')
-            size = source.width // zoom_factor
+            if source.size not in ((FRAME_SIZE, FRAME_SIZE), (2 * FRAME_SIZE, 2 * FRAME_SIZE)):
+                raise ValueError('Unsupported source dimensions')
+            size = FRAME_SIZE // zoom_factor
             left, top = (
-                max(0, min(source.width - size, int(value * source.width + 0.5) - size // 2))
+                max(0, min(FRAME_SIZE - size, int(value * FRAME_SIZE + 0.5) - size // 2))
                 for value in center
             )
             bounds = (left, top, left + size, top + size)
-            return source.crop(bounds).convert('RGB'), bounds
+            scale = source.width // FRAME_SIZE
+            return source.crop(tuple(value * scale for value in bounds)).convert('RGB'), bounds
     except (ValueError, OSError) as exc:
-        raise ValueError('Invalid input image; expected a 1024 × 1024 frame') from exc
+        raise ValueError('Invalid input image; expected a 1024px or 2048px square frame') from exc
 
 
 def feather_patch(background, patch, feather):

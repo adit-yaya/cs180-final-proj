@@ -59,8 +59,8 @@ class DirectorTests(unittest.TestCase):
         self.assertFalse(payload['stream'])
         self.assertEqual(payload['format']['required'], ['observations', 'detail', 'prompt'])
         crop = Image.open(io.BytesIO(base64.b64decode(payload['messages'][1]['images'][0])))
-        self.assertEqual(crop.size, (512, 512))
-        self.assertEqual(crop.getpixel((256, 256)), (255, 0, 0))
+        self.assertEqual(crop.size, (256, 256))
+        self.assertEqual(crop.getpixel((128, 128)), (255, 0, 0))
         self.assertEqual(out['observations'], 'A red surface fills the crop.')
 
     @patch('director.urllib.request.urlopen')
@@ -68,7 +68,7 @@ class DirectorTests(unittest.TestCase):
         beat = {'observations': 'A colored surface.', 'detail': 'A delicate texture.', 'prompt': 'Fine surface texture.'}
         calls = self.mock_ollama(send, [beat, beat])
         director = PromptDirector()
-        director.next(self.request(center=(0.25, 0.5)))
+        director.next(self.request(center=(0.25, 0.5), zoom_factor=2))
         director.next(self.request(center=(0.75, 0.5), zoom_factor=4))
         crops = [Image.open(io.BytesIO(base64.b64decode(c['messages'][1]['images'][0]))) for c in calls]
         self.assertEqual(crops[0].getpixel((0, 0)), (255, 0, 0))
@@ -79,7 +79,7 @@ class DirectorTests(unittest.TestCase):
         import numpy as np
         for center, factor, crop in zip([(0.25, 0.5), (0.75, 0.5)], [2, 4], crops):
             with patch.object(app.generator, 'generate', return_value=(crop, {})) as generate:
-                output = app.zoom(app.Request(image=frame(), center=center, zoom_factor=factor, prompt='test'))
+                output = app.zoom(app.Request(image=frame(), center=center, zoom_factor=factor, backend='diffusion', prompt='test'))
                 for key in ('image', 'raw', 'baseline'):
                     view = Image.open(io.BytesIO(base64.b64decode(output[key].split(',')[1])))
                     self.assertEqual(view.size, (1024, 1024))

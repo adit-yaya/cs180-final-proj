@@ -3,8 +3,8 @@
 ## Run in Google Colab
 
 1. Open [Google Colab](https://colab.research.google.com/), choose **File → Upload notebook**, and select [Generative_Zoom.ipynb](Generative_Zoom.ipynb) from this project. The notebook includes the Python app, browser UI, and dependency files. You can share just the notebook with a partner.
-2. Choose **Runtime → Change runtime type**, select a GPU (start with a T4), save, and connect. Choose **Runtime → Run all**. The setup cell prints the assigned GPU, installs the dependencies, and the final code cell displays the demo.
-3. Upload a photo in the demo, enter a starting direction or choose a preset, and leave **Evolve prompt each zoom** enabled. In **Backend**, choose **Diffusion · SD-Turbo** for a T4 or **Z-Image-Turbo · 1024×1024** on an L4, A100, or another GPU with native BF16 support and enough VRAM. Click a detail in the image. The first click downloads and loads the selected models. Later clicks reuse them.
+2. Choose **Runtime → Change runtime type**, select an L4 or A100 for the default PixelDistill backend, save, and connect. Choose **Runtime → Run all**. The setup cell prints the assigned GPU, installs the dependencies, and the final code cell displays the demo.
+3. Upload a photo in the demo, enter a starting direction or choose a preset, and leave **Evolve prompt each zoom** enabled. The demo defaults to **PixelDistill** and **4×**. On a T4, set the notebook’s warm-up backend to `diffusion` and use **Diffusion · SD-Turbo**. Click a detail in the image. The first click downloads and loads the selected models. Later clicks reuse them.
 4. Click the result to continue. The detail panel shows the latest refinement, and **Prompt used for the last image** shows what Qwen sent to diffusion. Use **Reset detail panel** to clear the panel while keeping the current image.
 5. Keep the runtime connected while using the demo. When finished, choose **Runtime → Disconnect and delete runtime** to release the GPU. A fresh runtime downloads the weights again.
 
@@ -14,11 +14,25 @@ After editing the app, static assets, or requirements, run `python3 scripts/refr
 
 ### PixelDistill in Colab
 
-1. Select an A100 or another CUDA GPU with native BF16 support and enough memory for Iris-3B and its text encoder.
+1. Select an L4, A100, or another CUDA GPU with native BF16 support and enough memory for Iris-3B and its text encoder.
 2. Upload `mixtillation_BB_ema_6k.pt` to `/content` in Colab’s Files panel. For mounted Drive, enter the checkpoint’s full path in **Install PixelDistill**.
 3. Run all cells and choose **PixelDistill · Iris-3B · 1024×1024** under **Backend**. Start with one refinement step. The first request downloads the base Iris weights and its text encoder. If VRAM is tight, restart the demo and disable **Evolve prompt each zoom** before the first click to avoid loading the separate Qwen prompt director.
 
 The backend uses the Iris-3B loader and LoRA from [PixelDistill’s inference branch](https://github.com/Nizben/PixelDistill/tree/819d8ced73a9b72cc7ca90d953d9f531da09ee2b). It upscales the selected crop to 1024×1024, then noises it at one of the final three points on the checkpoint’s sampling grid. More steps start from more noise. The checkpoint stays separate from the notebook and Git. On a local CUDA setup with Iris installed, set `ZOOM_PIXELDISTILL_CHECKPOINT` to override the checkpoint path or `ZOOM_IRIS_MODEL` to use a local Iris weights directory.
+
+### Warm-up and timings
+
+The Colab **Start the demo** cell warms up PixelDistill by default. Set
+`warmup_backend` to the backend you plan to use or leave it blank for lazy loading.
+The demo opens while model loading and a one-step test inference run in the
+background. Warm-up uses only the selected image model. Local runs can opt in
+with `ZOOM_WARMUP_BACKEND=diffusion ./run.sh`.
+
+The demo reports Qwen round-trip time, model load, inference, post-processing,
+click-to-ready time including transfer and decoding, and reveal time. The server
+writes JSON events for warm-up, Qwen, and image generation to Colab's `log`.
+To try a smaller prompt director, select Qwen3-VL-2B-Instruct in the
+`prompt_model` field and rerun **Start the demo**.
 
 ## Run locally
 
@@ -92,15 +106,18 @@ change. Ollama 0.12.7 or newer is required for Qwen3-VL.
 
 Prompt writing adds latency before diffusion. Its sampling is randomized independently
 of the diffusion seed, so different prompts can produce different images even with a
-fixed image seed. Both models share the Mac's memory; SD-Turbo is the tested default. Diffusion uses
+fixed image seed. Both models share the Mac's memory; Choose SD-Turbo for local Mac inference. Diffusion uses
 float16 on MPS/CUDA (float32 on CPU), and releases unused Metal allocations after
 each generation to leave room for the local prompt writer.
 
 ## Geometry
 
-The upload is center-cropped and resized to a 1024-square working frame. Each
-click selects a square based on **Zoom per click**. The default **2×** uses half
-the frame's width and height, and **4×** uses one quarter. Near the edges, the crop shifts inward to stay within the frame.
+The upload is center-cropped and displayed at 1024×1024. If the source is at
+least 1536 pixels on both sides, the first successful zoom uses a 2048×2048
+reference so the crop retains more original detail. Later zooms use the latest
+generated frame. Each
+click selects a square based on **Zoom per click**. The default **4×** uses one quarter
+of the frame's width and height, and **2×** uses half. Near the edges, the crop shifts inward to stay within the frame.
 The generator upscales that crop with Lanczos to 512×512 for SD-Turbo or
 1024×1024 for Z-Image-Turbo before sharpening and latent noising. All comparison
 views share the crop, and the blended result becomes the next working frame.

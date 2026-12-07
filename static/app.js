@@ -2,6 +2,7 @@ const $ = id => document.getElementById(id);
 const canvas = $('canvas'), ctx = canvas.getContext('2d');
 let current = null, result = null, center = [0.5, 0.5], busy = false;
 let detailStep = 0;
+let firstFrameReference = null;
 function resetDetails() {
   detailStep = 0;
   $('detailHeading').textContent = 'Detail direction appears after your next zoom.';
@@ -31,7 +32,16 @@ $('upload').onchange = async e => {
     const im = await loadImage(url), s = Math.min(im.width, im.height);
     const c = document.createElement('canvas'); c.width = c.height = 1024;
     c.getContext('2d').drawImage(im, (im.width-s)/2, (im.height-s)/2, s, s, 0, 0, 1024, 1024);
-    current = await loadImage(c.toDataURL()); result = null; center = [0.5,0.5]; resetDetails();
+    const frame = await loadImage(c.toDataURL());
+    let reference = null;
+    if (s >= 1536) {
+      c.width = c.height = 2048;
+      c.getContext('2d', {alpha: false}).drawImage(im, (im.width-s)/2, (im.height-s)/2, s, s, 0, 0, 2048, 2048);
+      const encoded = c.toDataURL('image/jpeg', 0.96);
+      if (encoded.length <= 8_000_000) reference = encoded;
+    }
+    current = frame; firstFrameReference = reference;
+    result = null; center = [0.5,0.5]; resetDetails();
     $('view').value = 'image'; draw();
     $('status').textContent = 'Choose a region and zoom. First diffusion call downloads/loads the model.';
   } catch (e) { $('status').textContent = e.message; }
@@ -143,9 +153,11 @@ async function requestDetail(body) {
 }
 async function generate() {
   if (!current || busy) return;
+  const clickedAt = performance.now();
   const source = current;
+  let qwenElapsed = 0;
   let nextDetail = null;
-  const payload = {image:source.src, center:center, zoom_factor:Number($('zoomFactor').value), prompt:$('prompt').value,
+  const payload = {image:firstFrameReference || source.src, center:center, zoom_factor:Number($('zoomFactor').value), prompt:$('prompt').value,
     backend:$('backend').value, refinement_steps:Number($('refinementSteps').value),
     seed:Number($('seed').value), sharpen:Number($('sharpen').value), feather:Number($('feather').value)};
   setBusy(true); $('view').value = 'image';
@@ -155,6 +167,7 @@ async function generate() {
     if ($('evolvePrompt').checked && payload.backend !== 'upscale') {
       if (!payload.prompt.trim()) throw new Error('Enter a starting prompt or choose a preset.');
       $('status').textContent = 'Reading the selected crop and writing a detail direction…';
+      const qwenStarted = performance.now();
       const directorResponse = await requestDetail({
         image: payload.image, center: payload.center, zoom_factor: payload.zoom_factor,
         initial_prompt: payload.prompt,
@@ -162,6 +175,7 @@ async function generate() {
       });
       const directed = await directorResponse.json();
       if (!directorResponse.ok) throw new Error(typeof directed.detail === 'string' ? directed.detail : JSON.stringify(directed.detail));
+      qwenElapsed = (performance.now() - qwenStarted) / 1000;
       nextDetail = directed; payload.prompt = directed.prompt;
     }
     $('status').textContent = 'Generating the image…';
@@ -171,7 +185,9 @@ async function generate() {
     const data = await response.json();
     if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail));
     const [image, raw, baseline] = await Promise.all([data.image, data.raw, data.baseline].map(loadImage));
+    const readyAt = performance.now();
     await zoom.finish(image, data.crop);
+    firstFrameReference = null;
     current = image; result = {image, raw, baseline}; center = [0.5,0.5];
     if (nextDetail) {
       detailStep += 1;
@@ -184,7 +200,17 @@ async function generate() {
     $('usedPrompt').textContent = payload.prompt;
     $('cropObservation').textContent = nextDetail ? `Visible in selected crop: ${nextDetail.observations}` : '';
     $('promptDetails').open = false;
-    $('status').textContent = `${data.denoising_steps} denoising steps from t=${data.start_timestep ?? "—"} · inference ${data.inference_seconds.toFixed(2)}s · load ${data.load_seconds.toFixed(2)}s · total ${data.seconds.toFixed(2)}s`;
+    const elapsed = ms => `${(ms / 1000).toFixed(2)}s`;
+    const timing = [
+      `${data.denoising_steps} denoising steps from t=${data.start_timestep ?? "—"}`,
+      nextDetail ? `Qwen ${qwenElapsed.toFixed(2)}s` : '',
+      `model load ${data.load_seconds.toFixed(2)}s`,
+      `inference ${data.inference_seconds.toFixed(2)}s`,
+      `post-process ${data.postprocess_seconds.toFixed(2)}s`,
+      `click to ready ${elapsed(readyAt - clickedAt)}`,
+      `reveal ${elapsed(performance.now() - readyAt)}`
+    ];
+    $('status').textContent = timing.filter(Boolean).join(' · ');
   } catch(e) { $('status').textContent = e.message; }
   finally { zoom.cancel(); setBusy(false); draw(); }
 };
@@ -212,3 +238,29 @@ $('backend').onchange = () => {
   steps.value = selected;
 };
 $('backend').onchange();
+
+async function monitorWarmup(initial = true) {
+  try {
+    const response = await fetch('api/warmup', {cache: 'no-store'});
+    if (!response.ok) return;
+    const {backend, state, error} = await response.json();
+    if (state === 'idle') return;
+    const select = $('backend');
+    if (initial && !busy && !current) {
+      select.value = backend;
+      select.onchange();
+    }
+    const name = Array.from(select.options).find(option => option.value === backend)?.textContent ?? backend;
+    if (state === 'warming') {
+      $('warmupStatus').textContent = `Warming up ${name}…`;
+      setTimeout(() => monitorWarmup(false), 1000);
+    } else {
+      $('warmupStatus').textContent = state === 'failed'
+        ? `Warm-up failed for ${name}. ${error}`
+        : `Warm-up complete for ${name}.`;
+    }
+  } catch {
+    // Generation requests still report their own errors.
+  }
+}
+monitorWarmup();

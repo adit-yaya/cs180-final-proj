@@ -28,6 +28,18 @@ class ImagingTests(unittest.TestCase):
                 self.assertEqual(bounds, expected)
                 np.testing.assert_array_equal(crop, frame.crop(expected))
 
+    def test_high_resolution_crop_uses_display_bounds(self):
+        frame = Image.new('RGB', (2048, 2048), 'blue')
+        frame.paste('red', (0, 1024, 512, 2048))
+        buffer = io.BytesIO()
+        frame.save(buffer, format='PNG')
+        encoded = base64.b64encode(buffer.getvalue()).decode()
+        crop, bounds = decode_zoom_crop(encoded, (0, 1), 2)
+        self.assertEqual(bounds, (0, 512, 512, 1024))
+        self.assertEqual(crop.size, (1024, 1024))
+        self.assertEqual(crop.getpixel((511, 0)), (255, 0, 0))
+        self.assertEqual(crop.getpixel((512, 0)), (0, 0, 255))
+
     def test_only_border_blends(self):
         rng = np.random.default_rng(42)
         background = Image.fromarray(rng.integers(0, 256, (1024, 1024, 3), dtype='uint8'))
