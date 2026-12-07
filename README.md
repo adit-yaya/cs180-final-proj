@@ -110,12 +110,13 @@ each generation to leave room for the local prompt writer.
 
 ## Escape and go back
 
-After uploading an image, select **Wanna escape?** to open a fresh, wide scene
-with PixelDistill. With prompt evolution enabled, Qwen
-draws on the current image's shapes and colors. With evolution disabled, the
-scene uses your starting direction and a wide-landscape prompt.
+After uploading an image, select **Wanna escape?** to zoom into a visually
+distinct area and reveal a wide new world inside it with PixelDistill. With prompt
+evolution enabled, Qwen boldly reinterprets a pattern, shape, texture, or color
+relationship from that exact crop at landscape scale. With evolution disabled,
+the prompt uses the selected area's color and contrast plus your starting direction.
 
-**Go back!** restores one of the previous three frames at a time. History is
+**Go back!** smoothly zooms out to one of the previous three frames at a time. History is
 kept in the current browser tab and clears when you upload a new image.
 
 ## Geometry

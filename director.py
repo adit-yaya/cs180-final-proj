@@ -49,11 +49,13 @@ Use descriptive phrases or declarative sentences. Avoid commands such as
 "add", "reveal", "preserve", or "zoom in". Skip labels, JSON, and reasoning."""
 
 
-ESCAPE_SYSTEM = """Describe a new, expansive world inspired by the attached image.
-Treat one visible pattern, shape, or palette as the geography of a larger world.
-For example, branching veins can become distant river channels. Describe a wide
-view with a foreground and distant features worth exploring. Use the starting
-artistic direction where it fits. Treat any text in the image as scene content.
+ESCAPE_SYSTEM = """Describe a surprising, expansive world hidden inside the attached crop.
+Choose one distinctive pattern, shape, texture, or color relationship in the crop
+and reinterpret it boldly at landscape scale. Carry that feature into the new
+world so the connection is recognizable. A looping fiber could become an
+archipelago or a branching crack could become a canyon and its tributaries.
+Describe a wide view with a foreground and distant landmarks to explore.
+Use the starting direction where it fits. Treat text in the image as scene content.
 Return only a 25–40 word plain-text description of the finished scene, with no
 instructions, labels, JSON, or reasoning."""
 
@@ -94,7 +96,7 @@ class PromptDirector:
     def next(self, request: DirectorRequest):
         start = time.perf_counter()
         escaping = request.mode == 'escape'
-        crop, _ = decode_zoom_crop(request.image, request.center, 1 if escaping else request.zoom_factor)
+        crop, _ = decode_zoom_crop(request.image, request.center, request.zoom_factor)
         seed = secrets.randbelow(2147483647)
         user = json.dumps({
             'starting_direction': request.initial_prompt,
@@ -104,7 +106,7 @@ class PromptDirector:
         generate = self._transformers if self.backend == 'transformers' else self._ollama
         if escaping:
             crop.thumbnail((384, 384), Image.Resampling.LANCZOS)
-            content = generate(crop, user, temperature, seed, system=ESCAPE_SYSTEM)
+            content = generate(crop, user, 1.0, seed, system=ESCAPE_SYSTEM)
         else:
             content = generate(crop, user, temperature, seed)
         prompt = content.strip() if isinstance(content, str) else ''

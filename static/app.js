@@ -31,17 +31,25 @@ function updateNavigation() {
   $('escapeWorld').disabled = busy || !current || $('backend').value !== 'pixeldistill';
 }
 
-$('goBack').onclick = () => {
+$('goBack').onclick = async () => {
   if (busy || !pastFrames.length) return;
-  const previous = pastFrames.pop();
-  ({current, result, firstFrameReference, detailStep} = previous);
-  center = [0.5, 0.5];
-  $('view').value = previous.view;
-  $('usedPrompt').textContent = previous.prompt;
-  $('status').textContent = previous.status;
-  $('promptDetails').open = false;
-  updateNavigation();
-  draw();
+  const previous = pastFrames[pastFrames.length - 1];
+  const foreground = result?.[$('view').value] || current;
+  const parent = previous.result?.[previous.view] || previous.current;
+  setBusy(true);
+  try {
+    await zoomOut(parent, foreground, previous.bounds);
+    pastFrames.pop();
+    ({current, result, firstFrameReference, detailStep} = previous);
+    center = [0.5, 0.5];
+    $('view').value = previous.view;
+    $('usedPrompt').textContent = previous.prompt;
+    $('status').textContent = previous.status;
+    $('promptDetails').open = false;
+  } finally {
+    setBusy(false);
+    draw();
+  }
 };
 $('escapeWorld').onclick = () => generate(true);
 
@@ -82,39 +90,109 @@ canvas.onpointerdown = e => {
   generate();
 };
 $('view').onchange = () => draw();
+function cropBounds(size, center, zoomFactor) {
+  const width = size / zoomFactor;
+  const [left, top] = center.map(value =>
+    clamp(Math.round(value * size) - width / 2, 0, size - width));
+  return [left, top, left + width, top + width];
+}
+
+function findEscapeSpot(source, zoomFactor) {
+  const size = 64;
+  const sample = document.createElement('canvas');
+  sample.width = sample.height = size;
+  const context = sample.getContext('2d');
+  context.drawImage(source, 0, 0, size, size);
+  const pixels = context.getImageData(0, 0, size, size).data;
+  const centers = [0.5, 0.25, 0.75];
+  let best;
+  for (const y of centers) {
+    for (const x of centers) {
+      const [left, top, right, bottom] = cropBounds(size, [x, y], zoomFactor);
+      const color = [0, 0, 0];
+      let contrast = 0;
+      for (let row = top; row < bottom; row++) {
+        for (let col = left; col < right; col++) {
+          const index = 4 * (row * size + col);
+          for (let channel = 0; channel < 3; channel++) {
+            const value = pixels[index + channel];
+            color[channel] += value;
+            if (col + 1 < right) contrast += Math.abs(value - pixels[index + 4 + channel]);
+            if (row + 1 < bottom) contrast += Math.abs(value - pixels[index + 4 * size + channel]);
+          }
+        }
+      }
+      if (!best || contrast > best.contrast) best = {center: [x, y], contrast, color};
+    }
+  }
+  const count = (size / zoomFactor) ** 2;
+  const palette = [
+    ['charcoal gray', [45, 45, 48]], ['pearl gray', [200, 200, 200]],
+    ['earthy brown', [120, 82, 55]], ['sandstone beige', [205, 176, 127]],
+    ['moss green', [90, 120, 65]], ['slate blue', [70, 106, 150]],
+    ['muted violet', [130, 90, 145]], ['rust red', [170, 70, 55]]
+  ];
+  const distance = rgb => rgb.reduce((sum, value, i) => sum + (value - best.color[i] / count) ** 2, 0);
+  const [color] = palette.reduce((closest, entry) => distance(entry[1]) < distance(closest[1]) ? entry : closest);
+  const terrain = best.contrast / count > 36
+    ? 'intricate branching terrain and sharp ridges'
+    : 'broad flowing terrain and softly layered contours';
+  return {center: best.center, color, terrain};
+}
+
+const ease = t => t * t * (3 - 2 * t);
+
+function renderZoomFrame(source, [left, top, right], progress, image, opacity = 0) {
+  const size = canvas.width;
+  const width = right - left;
+  const span = size * (width / size) ** progress;
+  const travel = (size - span) / (size - width);
+  const viewLeft = left * travel;
+  const viewTop = top * travel;
+  ctx.clearRect(0, 0, size, size);
+  ctx.drawImage(source, viewLeft, viewTop, span, span, 0, 0, size, size);
+  if (image && opacity > 0) {
+    const scale = size / span;
+    ctx.globalAlpha = opacity;
+    ctx.drawImage(image, (left - viewLeft) * scale, (top - viewTop) * scale,
+      width * scale, width * scale);
+    ctx.globalAlpha = 1;
+  }
+}
+
+function zoomOut(parent, foreground, bounds) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const duration = 1000;
+  let lastFrame;
+  let elapsed = 0;
+  return new Promise(resolve => {
+    function frame(now) {
+      elapsed += Math.min(now - (lastFrame ?? now), 50);
+      lastFrame = now;
+      const t = clamp(elapsed / duration, 0, 1);
+      const travel = ease(t);
+      const opacity = 1 - ease(clamp(t / 0.8, 0, 1));
+      renderZoomFrame(parent, bounds, 1 - travel, foreground, opacity);
+      if (t < 1) requestAnimationFrame(frame);
+      else resolve();
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
 function previewZoom(source, center, zoomFactor) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const size = canvas.width;
-  const cropSize = size / zoomFactor;
+  const previewBounds = cropBounds(size, center, zoomFactor);
   const previewDuration = 6000;
   const previewLimit = 0.85;
   const minimumRevealDuration = 1200;
   const extraTravelDuration = 1100;
-  // Match decode_zoom_crop so the pending preview and server result align.
-  const [previewLeft, previewTop] = center.map(value =>
-    clamp(Math.round(value * size) - cropSize / 2, 0, size - cropSize));
   let frame;
   let progress = 0;
   let velocity = 0;
   let lastPreviewFrame;
   let previewElapsed = 0;
-  const ease = t => t * t * (3 - 2 * t);
-
-  function render(left, top, width, image, opacity = 0) {
-    const span = size * (width / size) ** progress;
-    const travel = (size - span) / (size - width);
-    const viewLeft = left * travel;
-    const viewTop = top * travel;
-    ctx.drawImage(source, viewLeft, viewTop, span, span, 0, 0, size, size);
-    if (image) {
-      const scale = size / span;
-      ctx.globalAlpha = opacity;
-      ctx.drawImage(image, (left - viewLeft) * scale, (top - viewTop) * scale,
-        width * scale, width * scale);
-      ctx.globalAlpha = 1;
-    }
-  }
-
   function preview(now) {
     previewElapsed += Math.min(now - (lastPreviewFrame ?? now), 50);
     lastPreviewFrame = now;
@@ -122,7 +200,7 @@ function previewZoom(source, center, zoomFactor) {
     // Move toward the crop while inference runs, leaving room for the reveal.
     progress = previewLimit * (1 - (1 - elapsed) ** 3);
     velocity = 3 * previewLimit * (1 - elapsed) ** 2 / previewDuration;
-    render(previewLeft, previewTop, cropSize);
+    renderZoomFrame(source, previewBounds, progress);
     if (elapsed < 1) frame = requestAnimationFrame(preview);
   }
 
@@ -130,7 +208,7 @@ function previewZoom(source, center, zoomFactor) {
   const cancel = () => cancelAnimationFrame(frame);
   return {
     cancel,
-    finish(image, [left, top, right]) {
+    finish(image, bounds) {
       if (reducedMotion) return;
       cancel();
       const from = progress;
@@ -147,7 +225,7 @@ function previewZoom(source, center, zoomFactor) {
           const t = clamp(revealElapsed / duration, 0, 1);
           const blend = ease(t);
           progress = from + (1 - from) * blend + tangent * t * (1 - t) ** 2;
-          render(left, top, right - left, image, blend);
+          renderZoomFrame(source, bounds, progress, image, blend);
           if (t < 1) frame = requestAnimationFrame(reveal);
           else resolve();
         }
@@ -156,30 +234,6 @@ function previewZoom(source, center, zoomFactor) {
     }
   };
 }
-function revealWorld(source, world) {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const size = canvas.width;
-  let elapsed = 0;
-  let previous;
-  return new Promise(resolve => {
-    function frame(now) {
-      elapsed += Math.min(now - (previous ?? now), 50);
-      previous = now;
-      const progress = clamp(elapsed / 1200, 0, 1);
-      const blend = progress * progress * (3 - 2 * progress);
-      const span = size * (0.45 + 0.55 * blend);
-      const offset = (size - span) / 2;
-      ctx.drawImage(source, 0, 0, size, size);
-      ctx.globalAlpha = blend;
-      ctx.drawImage(world, offset, offset, span, span, 0, 0, size, size);
-      ctx.globalAlpha = 1;
-      if (progress < 1) requestAnimationFrame(frame);
-      else resolve();
-    }
-    requestAnimationFrame(frame);
-  });
-}
-
 async function requestDetail(body) {
   const start = performance.now();
   const controller = new AbortController();
@@ -221,14 +275,17 @@ async function generate(escaping = false) {
     seed:Number($('seed').value), sharpen:Number($('sharpen').value), feather:Number($('feather').value)};
   setBusy(true); $('view').value = 'image';
   $('status').textContent = 'Generating… (first model load can take several minutes)';
-  const zoom = escaping ? null : previewZoom(source, payload.center, payload.zoom_factor);
+  let zoom;
   try {
+    const spot = escaping ? findEscapeSpot(source, payload.zoom_factor) : null;
+    if (spot) payload.center = spot.center;
+    zoom = previewZoom(source, payload.center, payload.zoom_factor);
     if ($('evolvePrompt').checked && payload.backend !== 'upscale') {
       if (!escaping && !payload.prompt.trim()) throw new Error('Enter a starting prompt or choose a preset.');
       $('status').textContent = escaping ? 'Imagining a wider world…' : 'Reading the selected crop…';
       const qwenStarted = performance.now();
       const directorResponse = await requestDetail({
-        image: escaping ? source.src : payload.image,
+        image: payload.image,
         center: payload.center, zoom_factor: payload.zoom_factor,
         mode: escaping ? 'escape' : 'zoom',
         initial_prompt: payload.prompt.trim() || 'Follow the visible palette and shapes.',
@@ -240,7 +297,7 @@ async function generate(escaping = false) {
       nextDetail = directed; payload.prompt = directed.prompt;
     }
     if (escaping && !nextDetail) {
-      payload.prompt = ['A vast landscape with a clear horizon, a detailed foreground, and distant features to explore.',
+      payload.prompt = [`An expansive otherworldly landscape in ${spot.color}, with ${spot.terrain}, a dramatic foreground, and distant landmarks beyond a clear horizon.`,
         payload.prompt.trim()].filter(Boolean).join(' ').slice(0, 2000);
     }
     $('status').textContent = escaping ? 'Generating a wider world…' : 'Generating the image…';
@@ -254,9 +311,9 @@ async function generate(escaping = false) {
       (escaping ? [data.image] : [data.image, data.raw, data.baseline]).map(loadImage)
     );
     const readyAt = performance.now();
-    if (escaping) await revealWorld(source, image);
-    else await zoom.finish(image, data.crop);
-    pastFrames.push(previous);
+    const bounds = escaping ? cropBounds(canvas.width, payload.center, payload.zoom_factor) : data.crop;
+    await zoom.finish(image, bounds);
+    pastFrames.push({...previous, bounds});
     if (pastFrames.length > 3) pastFrames.shift();
     firstFrameReference = null;
     current = image; result = escaping ? null : {image, raw, baseline};
