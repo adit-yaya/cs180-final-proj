@@ -4,7 +4,7 @@
 
 1. Open [Google Colab](https://colab.research.google.com/), choose **File → Upload notebook**, and select [Generative_Zoom.ipynb](Generative_Zoom.ipynb) from this project. The notebook pulls the Python app, browser UI, and dependency files from the repository’s `main` branch.
 2. Choose **Runtime → Change runtime type**, select an L4 or A100 for the default PixelDistill backend, save, and connect. Choose **Runtime → Run all**. The setup cell prints the assigned GPU, installs the dependencies, and the final code cell displays the demo.
-3. Upload a photo in the demo, enter a starting direction or choose a preset, and leave **Evolve prompt each zoom** enabled. The demo defaults to **PixelDistill** and **4×**. On a T4, the notebook starts with **Diffusion · SD-Turbo**. Click a detail in the image. The first click downloads and loads the selected models. Later clicks reuse them.
+3. Upload a photo in the demo and leave **Evolve prompt each zoom** enabled. The demo defaults to **PixelDistill** and **4×**. On a T4, the notebook starts with **Diffusion · SD-Turbo**. Click a detail in the image. The first click downloads and loads the selected models. Later clicks reuse them.
 4. Click the result to continue. Open **Settings → Prompt used for the last image** to see what Qwen sent to the image model. Use **Reset detail panel** to clear the panel while keeping the current image.
 5. Keep the runtime connected while using the demo. When finished, choose **Runtime → Disconnect and delete runtime** to release the GPU. A fresh runtime downloads the weights again.
 
@@ -60,7 +60,7 @@ Hugging Face cache; GPU selection is automatic (MPS on Apple Silicon).
 Upload an image; click a point to generate. With **Evolve prompt each zoom**
 enabled, local Qwen3-VL-4B inspects the clicked crop and writes a new prompt and short
 detail direction before diffusion.
-The starting prompt remains the style anchor. No image history or generated-image disk output is kept. The diffusion
+The crop is the source of visual context for prompt evolution. No image history or generated-image disk output is kept. The diffusion
 seed stays fixed until edited. Lanczos only skips both prompt writing and diffusion. SD-Turbo downloads on its first diffusion request and stays in memory.
 Direct StableDiffusionImg2ImgPipeline import avoids unrelated Qwen imports.
 ZOOM_MODEL=stabilityai/sdxl-turbo optionally selects the XL pipeline. ZOOM_DEVICE
@@ -81,17 +81,14 @@ ollama pull qwen3-vl:4b-instruct
 supports vision and non-thinking generation. Text-only models
 are rejected explicitly; there is no silent text-only fallback.
 
-- **Starting artistic direction** stays constant until you edit it. Qwen names a
-  visible object or feature and proposes one primary refinement that preserves
-  its identity and the crop's composition.
 - **Detail variation** defaults to Medium. Gentle refines a visible feature,
   Medium may reveal one small hidden detail, and Surprising may reveal a more
   intricate structure. A hidden detail or a new path to explore must follow
   from a visible feature, such as a crack, seam, branch, or opening.
 - Each step sends the current frame and click coordinates to the backend. Qwen
-  sees the same unsharpened crop used for image editing, along
-  with the starting direction and selected variation. Previous generated prompts
-  and detail directions are omitted from the model input.
+  uses the same unsharpened crop used for image editing and the selected
+  variation. The prompt used to generate the current frame is an optional
+  continuity hint. The first click on an upload uses the crop alone.
 - Qwen returns a single plain-text description of the finished image, targeting
   25–40 words. Open **Prompt used for the last image** to see the exact text.
 - The detail panel updates after a successful edit. Uploading a new image,
@@ -154,8 +151,7 @@ generated image, which is also available in the raw comparison view.
 ## Prompts and first experiments
 
 Choose a preset to populate the editable starting prompt; it stays the same across steps.
-With evolution enabled, this is context for the prompt director rather than the
-exact prompt sent to diffusion.
+With evolution enabled, Qwen uses the crop and the current frame’s generation prompt.
 Presets are hypotheses to test, not demonstrated improvements. Concrete scene
 content is more useful here than instructions such as "add more detail". A fixed
 prompt encourages its named objects to recur; it cannot describe every semantic

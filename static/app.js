@@ -3,6 +3,7 @@ const canvas = $('canvas'), ctx = canvas.getContext('2d');
 let current = null, result = null, center = [0.5, 0.5], busy = false;
 let detailStep = 0;
 let firstFrameReference = null;
+let framePrompt = '';
 const pastFrames = [];
 function resetDetails() {
   detailStep = 0;
@@ -40,7 +41,7 @@ $('goBack').onclick = async () => {
   try {
     await zoomOut(parent, foreground, previous.bounds);
     pastFrames.pop();
-    ({current, result, firstFrameReference, detailStep} = previous);
+    ({current, result, firstFrameReference, detailStep, framePrompt} = previous);
     center = [0.5, 0.5];
     $('view').value = previous.view;
     $('usedPrompt').textContent = previous.prompt;
@@ -72,6 +73,7 @@ $('upload').onchange = async e => {
       if (encoded.length <= 8_000_000) reference = encoded;
     }
     pastFrames.length = 0;
+    framePrompt = '';
     current = frame; firstFrameReference = reference;
     result = null; center = [0.5,0.5]; resetDetails();
     $('view').value = 'image'; draw();
@@ -266,7 +268,7 @@ async function generate(escaping = false) {
   if (!current || busy || (escaping && $('backend').value !== 'pixeldistill')) return;
   const clickedAt = performance.now();
   const source = current;
-  const previous = {current, result, firstFrameReference, detailStep,
+  const previous = {current, result, firstFrameReference, detailStep, framePrompt,
     prompt: $('usedPrompt').textContent, status: $('status').textContent, view: $('view').value};
   let qwenElapsed = 0;
   let nextDetail = null;
@@ -281,14 +283,13 @@ async function generate(escaping = false) {
     if (spot) payload.center = spot.center;
     zoom = previewZoom(source, payload.center, payload.zoom_factor);
     if ($('evolvePrompt').checked && payload.backend !== 'upscale') {
-      if (!escaping && !payload.prompt.trim()) throw new Error('Enter a starting prompt or choose a preset.');
       $('status').textContent = escaping ? 'Imagining a wider world…' : 'Reading the selected crop…';
       const qwenStarted = performance.now();
       const directorResponse = await requestDetail({
         image: payload.image,
         center: payload.center, zoom_factor: payload.zoom_factor,
         mode: escaping ? 'escape' : 'zoom',
-        initial_prompt: payload.prompt.trim() || 'Follow the visible palette and shapes.',
+        previous_prompt: framePrompt,
         step: detailStep + 1, variation: $('variation').value
       });
       const directed = await directorResponse.json();
@@ -320,7 +321,8 @@ async function generate(escaping = false) {
     center = [0.5, 0.5];
     if (escaping) detailStep = 0;
     else if (nextDetail) detailStep += 1;
-    $('usedPrompt').textContent = payload.prompt;
+    if (payload.backend !== 'upscale') framePrompt = payload.prompt;
+    $('usedPrompt').textContent = payload.backend === 'upscale' ? '' : framePrompt;
     $('promptDetails').open = false;
     const elapsed = ms => `${(ms / 1000).toFixed(2)}s`;
     const timing = [
