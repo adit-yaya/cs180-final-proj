@@ -89,7 +89,7 @@ are rejected explicitly; there is no silent text-only fallback.
   uses the same unsharpened crop used for image editing and the selected
   variation.
 - Qwen returns a single plain-text description of the finished image, targeting
-  15–20 words. Open **Prompt used for the last image** to see the exact text.
+  25–40 words. Open **Prompt used for the last image** to see the exact text.
 - The detail panel updates after a successful edit. Uploading a new image,
   editing the starting direction, or choosing **Reset detail panel** clears it. Disabling
   prompt evolution uses the starting prompt for each edit.
@@ -163,7 +163,7 @@ scale or guarantee coherence.
 - Material microstructure: fissures, crystalline grains, pores and mineral veins;
   generally a more conservative target than new miniature objects.
 
-The default is three refinement steps with seed 42. Compare one, two, and three
+The default is two refinement steps with seed 42. Compare one, two, and three
 steps on the same crop with the same prompt and seed. More steps start at a
 higher noise level. Inspect Raw generation to see what the model produced.
 Then compare border widths 0,16,32 with identical generation settings.

@@ -63,7 +63,7 @@ class Request(BaseModel):
     zoom_factor: Literal[2, 4] = 4
     prompt: str = Field(max_length=2000)
     backend: Literal['upscale', 'diffusion', 'z-image', 'pixeldistill'] = 'pixeldistill'
-    refinement_steps: int = Field(default=3, ge=1, le=8)
+    refinement_steps: int = Field(default=2, ge=1, le=8)
     seed: int = Field(default=42, ge=0, le=2147483647)
     sharpen: float = Field(default=1.5, ge=0, le=3)
     feather: int = Field(default=32, ge=0, le=128)

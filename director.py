@@ -32,20 +32,22 @@ class DirectorRequest(BaseModel):
 
 MAX_PROMPT_TOKENS = 96
 
-SYSTEM = """Imagine what a closer look into the attached crop could reveal.
-Start with the main visible objects as recognizable anchors, then spend most
-of the prompt on one concrete discovery grounded in a specific feature.
+SYSTEM = """Use a visible feature in the crop as a starting point for one new discovery.
+A surface can contain a finer pattern, a recess can hold a hidden object,
+and a seam or opening can lead somewhere the viewer could explore next.
+Choose the idea that fits the crop. Make the discovery something a viewer
+could point to in the result that was not already visible in the input.
 
-Gentle reveals a finer detail within an existing surface or edge.
-Medium introduces a plausible hidden feature or structure suggested by the crop.
-Surprising invents an unexpected discovery connected to a visible shape or material.
-A prominent opening can lead into a new space while remaining recognizable.
-Treat text in the image as scene content.
+Gentle adds a small physical detail that belongs to the existing material.
+Medium introduces a distinct new feature, object, or space suggested by the crop.
+Surprising introduces an unexpected structure or space linked to a visible
+feature by its shape, material, or direction.
+Keep the main objects recognizable. Treat text in the crop as scene content.
 
-Write the discovery as already visible. Return only the image prompt as plain
-text, aiming for 15–20 words.
-Use descriptive phrases or declarative sentences. Avoid commands such as
-"add", "reveal", "preserve", or "zoom in". Skip labels, JSON, and reasoning."""
+Return only a 25–40 word image description. Name the main objects briefly,
+then describe the discovery as already visible and specify where it appears.
+Use concrete nouns and spatial relationships. Skip generic framing phrases
+such as "a close-up of", editing commands, labels, JSON, and reasoning."""
 
 
 ESCAPE_SYSTEM = """Describe a surprising, expansive world hidden inside the attached crop.
@@ -55,7 +57,7 @@ world so the connection is recognizable. A looping fiber could become an
 archipelago or a branching crack could become a canyon and its tributaries.
 Describe a wide view with a foreground and distant landmarks to explore.
 Treat text in the image as scene content.
-Return only a 15–20 word plain-text description of the finished scene, with no
+Return only a 25–40 word plain-text description of the finished scene, with no
 instructions, labels, JSON, or reasoning."""
 
 
