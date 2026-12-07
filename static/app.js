@@ -12,6 +12,7 @@ function resetDetails() {
 }
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 function draw() {
+  document.body.classList.toggle('has-image', Boolean(current));
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const image = result?.[$('view').value] || current;
   if (image) ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
@@ -264,3 +265,17 @@ async function monitorWarmup(initial = true) {
   }
 }
 monitorWarmup();
+
+// Keep the settings popover out of the way while exploring the image.
+document.addEventListener('pointerdown', event => {
+  if (!$('settings').contains(event.target)) $('settings').open = false;
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && $('settings').open) {
+    $('settings').open = false;
+    $('settings').querySelector('summary').focus();
+  }
+  if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('label[for="upload"]')) {
+    event.preventDefault(); $('upload').click();
+  }
+});
