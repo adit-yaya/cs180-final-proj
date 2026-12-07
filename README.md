@@ -120,11 +120,11 @@ The generator upscales that crop with Lanczos to 512×512 for SD-Turbo or
 1024×1024 for Z-Image-Turbo before sharpening and latent noising. All comparison
 views share the crop, and the blended result becomes the next working frame.
 
-The view starts zooming immediately. During generation it eases toward 85% of
-the crop transition over six seconds. Once the result is available, it finishes
-zooming and blends in the aligned detail over roughly 1.4–2.3 seconds, depending
-on how far the view has moved. Reduced-motion mode shows the completed frame
-directly.
+The view starts zooming immediately. The zoom changes magnification
+multiplicatively, so the camera travels at a more even visual pace. When the
+result arrives, the camera carries its current speed into the blend and eases
+to a stop. If generation takes longer than six seconds, the view waits just
+short of the crop. Reduced-motion mode shows the completed frame directly.
 
 ## Border-only blending
 

@@ -73,14 +73,16 @@ function previewZoom(source, center, zoomFactor) {
     clamp(Math.round(value * size) - cropSize / 2, 0, size - cropSize));
   let frame;
   let progress = 0;
+  let velocity = 0;
   let lastPreviewFrame;
   let previewElapsed = 0;
   const ease = t => t * t * (3 - 2 * t);
 
   function render(left, top, width, image, opacity = 0) {
-    const span = size + (width - size) * progress;
-    const viewLeft = left * progress;
-    const viewTop = top * progress;
+    const span = size * (width / size) ** progress;
+    const travel = (size - span) / (size - width);
+    const viewLeft = left * travel;
+    const viewTop = top * travel;
     ctx.drawImage(source, viewLeft, viewTop, span, span, 0, 0, size, size);
     if (image) {
       const scale = size / span;
@@ -97,6 +99,7 @@ function previewZoom(source, center, zoomFactor) {
     const elapsed = clamp(previewElapsed / previewDuration, 0, 1);
     // Move toward the crop while inference runs, leaving room for the reveal.
     progress = previewLimit * (1 - (1 - elapsed) ** 3);
+    velocity = 3 * previewLimit * (1 - elapsed) ** 2 / previewDuration;
     render(previewLeft, previewTop, cropSize);
     if (elapsed < 1) frame = requestAnimationFrame(preview);
   }
@@ -110,6 +113,8 @@ function previewZoom(source, center, zoomFactor) {
       cancel();
       const from = progress;
       const duration = minimumRevealDuration + extraTravelDuration * (1 - from);
+      // Continue at the preview's speed, then ease to a stop at the target.
+      const tangent = velocity * duration;
       let lastRevealFrame;
       let revealElapsed = 0;
       return new Promise(resolve => {
@@ -119,7 +124,7 @@ function previewZoom(source, center, zoomFactor) {
           lastRevealFrame = now;
           const t = clamp(revealElapsed / duration, 0, 1);
           const blend = ease(t);
-          progress = from + (1 - from) * blend;
+          progress = from + (1 - from) * blend + tangent * t * (1 - t) ** 2;
           render(left, top, right - left, image, blend);
           if (t < 1) frame = requestAnimationFrame(reveal);
           else resolve();
