@@ -108,6 +108,16 @@ fixed image seed. Both models share the Mac's memory; Choose SD-Turbo for local 
 float16 on MPS/CUDA (float32 on CPU), and releases unused Metal allocations after
 each generation to leave room for the local prompt writer.
 
+## Escape and go back
+
+After uploading an image, select **Wanna escape?** to open a fresh, wide scene
+with PixelDistill. With prompt evolution enabled, Qwen
+draws on the current image's shapes and colors. With evolution disabled, the
+scene uses your starting direction and a wide-landscape prompt.
+
+**Go back!** restores one of the previous three frames at a time. History is
+kept in the current browser tab and clears when you upload a new image.
+
 ## Geometry
 
 The upload is center-cropped and displayed at 1024×1024. If the source is at

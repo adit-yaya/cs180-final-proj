@@ -78,6 +78,11 @@ class Request(BaseModel):
             raise ValueError("PixelDistill supports up to three crop refinement steps")
         return self
 
+class EscapeRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=2000)
+    seed: int = Field(ge=0, le=2147483647)
+
+
 def encode(image):
     buffer = io.BytesIO()
     image.save(buffer, format='PNG')
@@ -110,6 +115,21 @@ def zoom(req: Request):
         model_lock.release()
 
 
+def escape(req: EscapeRequest):
+    acquire_model()
+    try:
+        start = time.perf_counter()
+        image, timing = generator.generate_world(req.prompt, req.seed)
+        postprocess_start = time.perf_counter()
+        frame = encode(image.resize((FRAME_SIZE, FRAME_SIZE), Image.Resampling.LANCZOS))
+        now = time.perf_counter()
+        metrics = {**timing, 'seconds': now - start, 'postprocess_seconds': now - postprocess_start}
+        log_timing('escape', backend='pixeldistill', **metrics)
+        return {'image': frame, **metrics}
+    finally:
+        model_lock.release()
+
+
 class Handler(BaseHTTPRequestHandler):
     def respond(self, status, body, content_type):
         self.send_response(status)
@@ -135,7 +155,7 @@ class Handler(BaseHTTPRequestHandler):
         self.respond(200, (ROOT/'static'/name).read_bytes(), mime)
 
     def do_POST(self):
-        if self.path not in ('/api/zoom', '/api/director'):
+        if self.path not in ('/api/zoom', '/api/director', '/api/escape'):
             self.respond(404, b'Not found', 'text/plain')
             return
         try:
@@ -152,6 +172,8 @@ class Handler(BaseHTTPRequestHandler):
                 finally:
                     prompt_director.stage = None
                     model_lock.release()
+            elif self.path == '/api/escape':
+                output = escape(EscapeRequest.model_validate_json(body))
             else:
                 req = Request.model_validate_json(body)
                 output = zoom(req)

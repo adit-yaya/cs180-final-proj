@@ -78,6 +78,9 @@ class Generator:
             'start_timestep': used_timesteps[0] if used_timesteps else None,
             'inference_seconds': time.perf_counter()-start}
 
+    def generate_world(self, prompt, seed):
+        return self.generate_pixeldistill(None, prompt, None, seed, 0)
+
     def generate_pixeldistill(self, image, prompt, steps, seed, sharpen):
         import numpy as np
         import torch
@@ -101,11 +104,15 @@ class Generator:
             load_seconds = time.perf_counter() - start
 
         start = time.perf_counter()
-        image = image.resize((1024, 1024), Image.Resampling.LANCZOS)
-        image = sharpen_input(image, sharpen)
-        pixels = torch.from_numpy(np.array(image)).permute(2, 0, 1).unsqueeze(0).float()
-        source = pixels / 127.5 - 1
-        output = self.pipe([prompt], [seed], source=source, steps=steps)
+        if image is None:
+            output = self.pipe([prompt], [seed])
+            steps = len(self.pipe.grid) - 1
+        else:
+            image = image.resize((1024, 1024), Image.Resampling.LANCZOS)
+            image = sharpen_input(image, sharpen)
+            pixels = torch.from_numpy(np.array(image)).permute(2, 0, 1).unsqueeze(0).float()
+            source = pixels / 127.5 - 1
+            output = self.pipe([prompt], [seed], source=source, steps=steps)
         return Image.fromarray(output[0]), {
             'model': 'PixelDistill · Iris-3B', 'load_seconds': load_seconds,
             'denoising_steps': steps, 'start_timestep': 1000 * self.pipe.grid[-steps - 1],

@@ -3,6 +3,7 @@ const canvas = $('canvas'), ctx = canvas.getContext('2d');
 let current = null, result = null, center = [0.5, 0.5], busy = false;
 let detailStep = 0;
 let firstFrameReference = null;
+const pastFrames = [];
 function resetDetails() {
   detailStep = 0;
   $('usedPrompt').textContent = '';
@@ -23,7 +24,27 @@ function loadImage(url) {
 function setBusy(value) {
   busy = value;
   document.querySelectorAll('input, textarea, select, button').forEach(el => el.disabled = value);
+  updateNavigation();
 }
+function updateNavigation() {
+  $('goBack').disabled = busy || pastFrames.length === 0;
+  $('escapeWorld').disabled = busy || !current || $('backend').value !== 'pixeldistill';
+}
+
+$('goBack').onclick = () => {
+  if (busy || !pastFrames.length) return;
+  const previous = pastFrames.pop();
+  ({current, result, firstFrameReference, detailStep} = previous);
+  center = [0.5, 0.5];
+  $('view').value = previous.view;
+  $('usedPrompt').textContent = previous.prompt;
+  $('status').textContent = previous.status;
+  $('promptDetails').open = false;
+  updateNavigation();
+  draw();
+};
+$('escapeWorld').onclick = () => generate(true);
+
 $('upload').onchange = async e => {
   const file = e.target.files[0]; if (!file || busy) return;
   e.target.value = '';
@@ -42,6 +63,7 @@ $('upload').onchange = async e => {
       const encoded = c.toDataURL('image/jpeg', 0.96);
       if (encoded.length <= 8_000_000) reference = encoded;
     }
+    pastFrames.length = 0;
     current = frame; firstFrameReference = reference;
     result = null; center = [0.5,0.5]; resetDetails();
     $('view').value = 'image'; draw();
@@ -134,6 +156,30 @@ function previewZoom(source, center, zoomFactor) {
     }
   };
 }
+function revealWorld(source, world) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const size = canvas.width;
+  let elapsed = 0;
+  let previous;
+  return new Promise(resolve => {
+    function frame(now) {
+      elapsed += Math.min(now - (previous ?? now), 50);
+      previous = now;
+      const progress = clamp(elapsed / 1200, 0, 1);
+      const blend = progress * progress * (3 - 2 * progress);
+      const span = size * (0.45 + 0.55 * blend);
+      const offset = (size - span) / 2;
+      ctx.drawImage(source, 0, 0, size, size);
+      ctx.globalAlpha = blend;
+      ctx.drawImage(world, offset, offset, span, span, 0, 0, size, size);
+      ctx.globalAlpha = 1;
+      if (progress < 1) requestAnimationFrame(frame);
+      else resolve();
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
 async function requestDetail(body) {
   const start = performance.now();
   const controller = new AbortController();
@@ -162,10 +208,12 @@ async function requestDetail(body) {
     clearTimeout(timer);
   }
 }
-async function generate() {
-  if (!current || busy) return;
+async function generate(escaping = false) {
+  if (!current || busy || (escaping && $('backend').value !== 'pixeldistill')) return;
   const clickedAt = performance.now();
   const source = current;
+  const previous = {current, result, firstFrameReference, detailStep,
+    prompt: $('usedPrompt').textContent, status: $('status').textContent, view: $('view').value};
   let qwenElapsed = 0;
   let nextDetail = null;
   const payload = {image:firstFrameReference || source.src, center:center, zoom_factor:Number($('zoomFactor').value), prompt:$('prompt').value,
@@ -173,15 +221,17 @@ async function generate() {
     seed:Number($('seed').value), sharpen:Number($('sharpen').value), feather:Number($('feather').value)};
   setBusy(true); $('view').value = 'image';
   $('status').textContent = 'Generating… (first model load can take several minutes)';
-  const zoom = previewZoom(source, payload.center, payload.zoom_factor);
+  const zoom = escaping ? null : previewZoom(source, payload.center, payload.zoom_factor);
   try {
     if ($('evolvePrompt').checked && payload.backend !== 'upscale') {
-      if (!payload.prompt.trim()) throw new Error('Enter a starting prompt or choose a preset.');
-      $('status').textContent = 'Reading the selected crop and writing a detail direction…';
+      if (!escaping && !payload.prompt.trim()) throw new Error('Enter a starting prompt or choose a preset.');
+      $('status').textContent = escaping ? 'Imagining a wider world…' : 'Reading the selected crop…';
       const qwenStarted = performance.now();
       const directorResponse = await requestDetail({
-        image: payload.image, center: payload.center, zoom_factor: payload.zoom_factor,
-        initial_prompt: payload.prompt,
+        image: escaping ? source.src : payload.image,
+        center: payload.center, zoom_factor: payload.zoom_factor,
+        mode: escaping ? 'escape' : 'zoom',
+        initial_prompt: payload.prompt.trim() || 'Follow the visible palette and shapes.',
         step: detailStep + 1, variation: $('variation').value
       });
       const directed = await directorResponse.json();
@@ -189,18 +239,30 @@ async function generate() {
       qwenElapsed = (performance.now() - qwenStarted) / 1000;
       nextDetail = directed; payload.prompt = directed.prompt;
     }
-    $('status').textContent = 'Generating the image…';
-    const response = await fetch('api/zoom', {
-      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+    if (escaping && !nextDetail) {
+      payload.prompt = ['A vast landscape with a clear horizon, a detailed foreground, and distant features to explore.',
+        payload.prompt.trim()].filter(Boolean).join(' ').slice(0, 2000);
+    }
+    $('status').textContent = escaping ? 'Generating a wider world…' : 'Generating the image…';
+    const body = escaping ? {prompt: payload.prompt, seed: payload.seed} : payload;
+    const response = await fetch(escaping ? 'api/escape' : 'api/zoom', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
     });
     const data = await response.json();
     if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail));
-    const [image, raw, baseline] = await Promise.all([data.image, data.raw, data.baseline].map(loadImage));
+    const [image, raw, baseline] = await Promise.all(
+      (escaping ? [data.image] : [data.image, data.raw, data.baseline]).map(loadImage)
+    );
     const readyAt = performance.now();
-    await zoom.finish(image, data.crop);
+    if (escaping) await revealWorld(source, image);
+    else await zoom.finish(image, data.crop);
+    pastFrames.push(previous);
+    if (pastFrames.length > 3) pastFrames.shift();
     firstFrameReference = null;
-    current = image; result = {image, raw, baseline}; center = [0.5,0.5];
-    if (nextDetail) detailStep += 1;
+    current = image; result = escaping ? null : {image, raw, baseline};
+    center = [0.5, 0.5];
+    if (escaping) detailStep = 0;
+    else if (nextDetail) detailStep += 1;
     $('usedPrompt').textContent = payload.prompt;
     $('promptDetails').open = false;
     const elapsed = ms => `${(ms / 1000).toFixed(2)}s`;
@@ -214,8 +276,15 @@ async function generate() {
       `reveal ${elapsed(performance.now() - readyAt)}`
     ];
     $('status').textContent = timing.filter(Boolean).join(' · ');
-  } catch(e) { $('status').textContent = e.message; }
-  finally { zoom.cancel(); setBusy(false); draw(); }
+  } catch(e) {
+    $('view').value = previous.view;
+    $('status').textContent = e.message;
+    if (escaping) $('settings').open = true;
+  } finally {
+    zoom?.cancel();
+    setBusy(false);
+    draw();
+  }
 };
 draw();
 const prompts = {
@@ -239,6 +308,7 @@ $('backend').onchange = () => {
     return new Option(count === 1 ? '1 step' : count + ' steps', count);
   }));
   steps.value = selected;
+  updateNavigation();
 };
 $('backend').onchange();
 

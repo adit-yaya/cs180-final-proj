@@ -84,6 +84,18 @@ class DirectorTests(unittest.TestCase):
                 np.testing.assert_array_equal(np.asarray(generate.call_args.args[0]), np.asarray(crop))
 
     @patch('director.urllib.request.urlopen')
+    def test_escape_director_reads_the_entire_frame(self, send):
+        calls = self.mock_ollama(send, ['A wide canyon with red cliffs and a blue river.'])
+        output = PromptDirector().next(self.request(center=(0, 0), mode='escape'))
+        payload = calls[0]
+        image = Image.open(io.BytesIO(base64.b64decode(payload['messages'][1]['images'][0])))
+        self.assertEqual(image.size, (384, 384))
+        self.assertEqual(image.getpixel((0, 0)), (255, 0, 0))
+        self.assertEqual(image.getpixel((383, 0)), (0, 0, 255))
+        self.assertIn('expansive world', payload['messages'][0]['content'])
+        self.assertEqual(output['prompt'], 'A wide canyon with red cliffs and a blue river.')
+
+    @patch('director.urllib.request.urlopen')
     def test_legacy_history_is_ignored(self, send):
         prior = {'detail': 'Finer grain along the edge.', 'prompt': 'A red edge with finer grain.'}
         calls = self.mock_ollama(send, [prior['prompt']])

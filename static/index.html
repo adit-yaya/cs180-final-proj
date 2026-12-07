@@ -15,12 +15,15 @@
 body:not(.has-image) .topbar{display:none}
 body:not(.has-image) .stage{height:100dvh}
 #uploadError:not(:empty){margin-top:12px}
+@media(max-width:400px){.topbar{padding:0 8px}.toolbar{gap:4px}.upload-button,.settings>summary{gap:4px;padding:5px 6px}}
 @media(max-width:600px){.stage{height:calc(100dvh - 58px)}}
 </style>
 </head>
 <body>
 <header class="topbar">
 <div class="toolbar">
+<button id="goBack" type="button" class="upload-button" disabled>Go back!</button>
+<button id="escapeWorld" type="button" class="upload-button">Wanna escape?</button>
 <label for="upload" class="upload-button" tabindex="0"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V3m-4 4 4-4 4 4M4 12v4a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-4"/></svg>Open image</label>
 <details class="settings" id="settings"><summary><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14M7 3v4m6 1v4m-6 1v4"/></svg>Settings</summary>
 <div class="settings-panel"><h2>Creative direction</h2>
