@@ -87,10 +87,9 @@ are rejected explicitly; there is no silent text-only fallback.
   from a visible feature, such as a crack, seam, branch, or opening.
 - Each step sends the current frame and click coordinates to the backend. Qwen
   uses the same unsharpened crop used for image editing and the selected
-  variation. The prompt that generated the current frame gives Qwen context
-  when the crop is nearly uniform.
+  variation. The prompt that generated the current frame is included as context.
 - Qwen returns a single plain-text description of the finished image, targeting
-  25–40 words. Open **Prompt used for the last image** to see the exact text.
+  25–30 words. Open **Prompt used for the last image** to see the exact text.
 - The detail panel updates after a successful edit. Uploading a new image,
   editing the starting direction, or choosing **Reset detail panel** clears it. Disabling
   prompt evolution uses the starting prompt for each edit.
@@ -151,7 +150,7 @@ generated image, which is also available in the raw comparison view.
 ## Prompts and first experiments
 
 Choose a preset to populate the editable starting prompt; it stays the same across steps.
-With evolution enabled, Qwen uses the current crop, detail variation, and the current frame’s prompt as context for low-detail crops.
+With evolution enabled, Qwen uses the current crop, detail variation, and the current frame’s prompt as context.
 Presets are hypotheses to test, not demonstrated improvements. Concrete scene
 content is more useful here than instructions such as "add more detail". A fixed
 prompt encourages its named objects to recur; it cannot describe every semantic

@@ -33,25 +33,20 @@ class DirectorRequest(BaseModel):
 
 MAX_PROMPT_TOKENS = 96
 
-SYSTEM = """Use a visible feature in the crop as a starting point for one new discovery.
-A surface can contain a finer pattern, a recess can hold a hidden object,
-and a seam or opening can lead somewhere the viewer could explore next.
-Choose the idea that fits the crop. Make the discovery something a viewer
-could point to in the result that was not already visible in the input.
+SYSTEM = """Describe the finished image for one step of an interactive zoom.
+Start with the main objects visible in the attached crop. Describe their shapes,
+colors, materials, lighting, and composition. Include one refined detail at a
+specific location as if it is already visible.
 
-Gentle adds a small physical detail that belongs to the existing material.
-Medium introduces a distinct new feature, object, or space suggested by the crop.
-Surprising introduces an unexpected structure or space linked to a visible
-feature by its shape, material, or direction.
-Keep the main objects recognizable. Treat text in the crop as scene content.
-Use the previous prompt as guidance for where the viewer came from.
-When the crop is nearly uniform, use the previous scene to infer what surface
-or space this might be, then describe one new, contrasting feature that belongs there.
+Gentle refines an existing texture or edge. Medium may uncover a small detail
+where the crop suggests an opening. Surprising may elaborate an existing seam,
+branch, or passage while retaining the main objects and their layout.
+Use the starting direction where it fits what is visible. Treat text in the
+image as scene content.
 
-Return only a 25–40 word image description. Name the main objects briefly,
-then describe the discovery as already visible and specify where it appears.
-Use concrete nouns and spatial relationships. Skip generic framing phrases
-such as "a close-up of", editing commands, labels, JSON, and reasoning."""
+Output only the finished-image prompt as plain text, aiming for 25–30 words.
+Use descriptive phrases or declarative sentences. Avoid commands such as
+"add", "reveal", "preserve", or "zoom in". Skip labels, JSON, and reasoning."""
 
 
 ESCAPE_SYSTEM = """Describe a surprising, expansive world hidden inside the attached crop.

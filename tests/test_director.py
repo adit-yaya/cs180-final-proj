@@ -107,12 +107,12 @@ class DirectorTests(unittest.TestCase):
         self.assertNotIn(prior['detail'], json.dumps(calls[0]))
 
     @patch('director.urllib.request.urlopen')
-    def test_previous_prompt_is_sent_as_low_detail_context(self, send):
+    def test_previous_prompt_is_sent_as_context(self, send):
         prior = 'A painted train with a narrow brass window frame.'
         calls = self.mock_ollama(send)
         PromptDirector().next(self.request(previous_prompt=prior))
         messages = calls[0]['messages']
-        self.assertIn('When the crop is nearly uniform', ' '.join(messages[0]['content'].split()))
+        self.assertIn('25–30 words', messages[0]['content'])
         self.assertEqual(json.loads(messages[1]['content']),
                          {'variation': 'medium', 'previous_prompt': prior})
 
