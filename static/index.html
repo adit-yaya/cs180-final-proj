@@ -49,12 +49,12 @@ body:not(.has-image) .stage{height:100dvh}
 <label>Pre-noise sharpening <input id="sharpen" type="number" min="0" max="3" step="0.25" value="1.5"></label>
 <small>Unsharp mask before editing. Set 0 to disable; strong sharpening can create halos.</small>
 <label>Border width (px at 512px scale) <input id="feather" type="number" min="0" max="128" value="32"></label>
-<small>Only the border blends. The generated interior stays unchanged. Set 0 for a hard paste.</small>
+<small>Softens the edge while the result zooms in. The finished image keeps the full generation. Set 0 for a hard edge.</small>
 <label>Seed <input id="seed" type="number" min="0" max="2147483647" value="42"></label>
 
 
 <h2>Comparison</h2>
-<div id="compare"><label>View <select id="view"><option value="image">Blended result (next zoom starts here)</option><option value="raw">Raw generation</option><option value="baseline">Lanczos crop baseline</option></select></label></div>
+<div id="compare"><label>View <select id="view"><option value="image">Result (next zoom starts here)</option><option value="baseline">Lanczos crop baseline</option></select></label></div>
 <h2>Activity</h2><p id="status" role="status">Load an image to begin.</p><small id="warmupStatus" role="status"></small>
 </div></details></div></header>
 <main class="stage">

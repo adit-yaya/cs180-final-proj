@@ -144,7 +144,7 @@ function findEscapeSpot(source, zoomFactor) {
 
 const ease = t => t * t * (3 - 2 * t);
 
-function renderZoomFrame(source, [left, top, right], progress, image, opacity = 0) {
+function renderZoomFrame(source, [left, top, right], progress, image, opacity = 0, sharp = null, sharpOpacity = 0) {
   const size = canvas.width;
   const width = right - left;
   const span = size * (width / size) ** progress;
@@ -158,6 +158,12 @@ function renderZoomFrame(source, [left, top, right], progress, image, opacity = 
     ctx.globalAlpha = opacity;
     ctx.drawImage(image, (left - viewLeft) * scale, (top - viewTop) * scale,
       width * scale, width * scale);
+    if (sharp && sharpOpacity > 0) {
+      // Fade from the soft-edged reveal to the unblended result as it fills the view.
+      ctx.globalAlpha = opacity * sharpOpacity;
+      ctx.drawImage(sharp, (left - viewLeft) * scale, (top - viewTop) * scale,
+        width * scale, width * scale);
+    }
     ctx.globalAlpha = 1;
   }
 }
@@ -210,7 +216,7 @@ function previewZoom(source, center, zoomFactor) {
   const cancel = () => cancelAnimationFrame(frame);
   return {
     cancel,
-    finish(image, bounds) {
+    finish(image, bounds, sharp = null) {
       if (reducedMotion) return;
       cancel();
       const from = progress;
@@ -227,7 +233,8 @@ function previewZoom(source, center, zoomFactor) {
           const t = clamp(revealElapsed / duration, 0, 1);
           const blend = ease(t);
           progress = from + (1 - from) * blend + tangent * t * (1 - t) ** 2;
-          renderZoomFrame(source, bounds, progress, image, blend);
+          const sharpOpacity = ease(clamp((t - 0.7) / 0.3, 0, 1));
+          renderZoomFrame(source, bounds, progress, image, blend, sharp, sharpOpacity);
           if (t < 1) frame = requestAnimationFrame(reveal);
           else resolve();
         }
@@ -313,11 +320,13 @@ async function generate(escaping = false) {
     );
     const readyAt = performance.now();
     const bounds = escaping ? cropBounds(canvas.width, payload.center, payload.zoom_factor) : data.crop;
-    await zoom.finish(image, bounds);
+    // The border-blended image only softens the seam while it zooms in. Keep
+    // the unblended generation so later zooms do not start from blurry edges.
+    await zoom.finish(image, bounds, escaping ? null : raw);
     pastFrames.push({...previous, bounds});
     if (pastFrames.length > 3) pastFrames.shift();
     firstFrameReference = null;
-    current = image; result = escaping ? null : {image, raw, baseline};
+    current = escaping ? image : raw; result = escaping ? null : {image: raw, baseline};
     center = [0.5, 0.5];
     if (escaping) detailStep = 0;
     else if (nextDetail) detailStep += 1;

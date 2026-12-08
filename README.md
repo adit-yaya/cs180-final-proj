@@ -125,7 +125,7 @@ click selects a square based on **Zoom per click**. The default **4×** uses one
 of the frame's width and height, and **2×** uses half. Near the edges, the crop shifts inward to stay within the frame.
 The generator upscales that crop with Lanczos to 512×512 for SD-Turbo or
 1024×1024 for Z-Image-Turbo before sharpening and latent noising. All comparison
-views share the crop, and the blended result becomes the next working frame.
+views share the crop, and the full generated image becomes the next working frame.
 
 The view starts zooming immediately. The zoom changes magnification
 multiplicatively, so the camera travels at a more even visual pace. When the
@@ -144,8 +144,10 @@ border width w:
     alpha = (1 - cos(pi * t)) / 2
     output = alpha * generated + (1 - alpha) * baseline
 
-The interior comes directly from the resized generation. Width 0 uses the full
-generated image, which is also available in the raw comparison view.
+The interior comes directly from the resized generation. The blended image is
+used only while the result zooms in, to soften the seam with the previous frame.
+Near the end of the reveal, the view fades to the full generated image, which
+becomes the working frame, so later zooms never start from the blurry border.
 
 ## Prompts and first experiments
 
@@ -165,8 +167,8 @@ scale or guarantee coherence.
 
 The default is two refinement steps with seed 42. Compare one, two, and three
 steps on the same crop with the same prompt and seed. More steps start at a
-higher noise level. Inspect Raw generation to see what the model produced.
-Then compare border widths 0,16,32 with identical generation settings.
+higher noise level. Compare against the Lanczos crop baseline view to see what
+the model added. Border width affects only the reveal animation.
 
 Avoid "bokeh", "shallow depth of field", and "tilt-shift" for a sharp zoom target.
 Even "macro photograph" can encourage background blur. Try "crisp detail throughout"
