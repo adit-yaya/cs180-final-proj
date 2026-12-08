@@ -113,6 +113,9 @@ class DirectorTests(unittest.TestCase):
         PromptDirector().next(self.request(previous_prompt=prior))
         messages = calls[0]['messages']
         self.assertIn('25–30 words', messages[0]['content'])
+        system = ' '.join(messages[0]['content'].split())
+        self.assertIn('Use the previous prompt as context', system)
+        self.assertNotIn('starting direction', system)
         self.assertEqual(json.loads(messages[1]['content']),
                          {'variation': 'medium', 'previous_prompt': prior})
 

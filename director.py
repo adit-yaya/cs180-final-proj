@@ -34,6 +34,8 @@ class DirectorRequest(BaseModel):
 MAX_PROMPT_TOKENS = 96
 
 SYSTEM = """Describe the finished image for one step of an interactive zoom.
+The attached crop is an enlarged region the viewer clicked at its center, so it
+looks soft only because it was magnified. Describe it as sharp and in focus.
 Start with the main objects visible in the attached crop. Describe their shapes,
 colors, materials, lighting, and composition. Include one refined detail at a
 specific location as if it is already visible.
@@ -41,12 +43,13 @@ specific location as if it is already visible.
 Gentle refines an existing texture or edge. Medium may uncover a small detail
 where the crop suggests an opening. Surprising may elaborate an existing seam,
 branch, or passage while retaining the main objects and their layout.
-Use the starting direction where it fits what is visible. Treat text in the
-image as scene content.
+Use the previous prompt as context for what this surface or scene is, without
+repeating its wording. Treat text in the image as scene content.
 
 Output only the finished-image prompt as plain text, aiming for 25–30 words.
 Use descriptive phrases or declarative sentences. Avoid commands such as
-"add", "reveal", "preserve", or "zoom in". Skip labels, JSON, and reasoning."""
+"add", "reveal", "preserve", or "zoom in". Never mention blur or low resolution.
+Skip labels, JSON, and reasoning."""
 
 
 ESCAPE_SYSTEM = """Describe a surprising, expansive world hidden inside the attached crop.
