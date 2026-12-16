@@ -15,6 +15,9 @@
 <h1>Generative Zoom</h1>
 <p class="authors">Aditya Anantaraman, Manav Aggarwal, Vishwas Charan, Catherine Zhang</p>
 <h2 id="problem">Problem + Existing Solutions</h2>
+<h4>Other examples: Infinite Zoom Painting</h4>
+<iframe loading="lazy" title="The deepest drawing ever by Jesse Martin" src="https://www.youtube-nocookie.com/embed/Yal8EEgdiGQ" allowfullscreen></iframe>
+<a href="https://www.youtube.com/watch?v=Yal8EEgdiGQ">The deepest drawing ever</a> · Jesse Martin
 <h3><a href="https://powers-of-10.github.io/">Generative Powers of 10</a></h3>
 <p>A multi-scale diffusion model that generates a seamless, zooming video given a unique text/prompt at each level. This paper uses a pre-trained diffusion model to deniose the noisy inputs and merge into a clean image using multi-resolution blending.</p>
 <a href="https://powers-of-10.github.io/"><img src="powers-of-10.png" width="1280" height="361" alt="Generative Powers of 10 uses multi-resolution blending to combine views at three scales."></a>
@@ -25,9 +28,6 @@
 <li>Prompt per level: needs prompts that align with each other at each level, manually written</li>
 <li>Slow and Memory: Full diffusion sampling for all N levels, syncs at each step</li></ul>
 <p class="claim">We generate on demand, wherever the user zooms, with no fixed depth and no per-level prompts.</p>
-<h4>Other examples: Infinite Zoom Painting</h4>
-<iframe loading="lazy" title="The deepest drawing ever by Jesse Martin" src="https://www.youtube-nocookie.com/embed/Yal8EEgdiGQ" allowfullscreen></iframe>
-<a href="https://www.youtube.com/watch?v=Yal8EEgdiGQ">The deepest drawing ever</a> · Jesse Martin
 <h2 id="method">Our Method</h2>
 <h4>Approach</h4>
 <p>Input: any image --> Output: interactive infinite zoom into the image </p>
