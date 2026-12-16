@@ -34,7 +34,7 @@
 <aside class="writeup"><strong>To write</strong> Introduce the Eames film and its changes of scale.</aside>
 
 <h3><a href="https://powers-of-10.github.io/">Generative Powers of 10</a></h3>
-<p>At each step, it blends overlapping regions across the varying scales, and then uses the consistent results to guide the next denoising step. If we iterate on this process, we can form a stack of images that can be rendered smoothly as a continuous zoom!</p>
+<p>A multi-scale diffusion model that generates a seamless, zooming video given a unique text/prompt at each level. This paper uses a pre-trained diffusion model to denoise the noisy inputs and merge into a clean image using multi-resolution blending. At each step, it blends overlapping regions across the varying scales, and then uses the consistent results to guide the next denoising step. If we iterate on this process, we can form a stack of images that can be rendered smoothly as a continuous zoom!</p>
 <a href="https://powers-of-10.github.io/"><img src="powers-of-10.png" width="1280" height="361" alt="Generative Powers of 10 uses multi-resolution blending to combine views at three scales."></a>
 
 <h4>What happens when you reach the last frame?</h4>
