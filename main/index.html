@@ -15,6 +15,8 @@
 <h1>Generative Zoom</h1>
 <p class="authors">Aditya Anantaraman, Manav Aggarwal, Vishwas Charan, Catherine Zhang</p>
 <h2 id="problem">Problem + Existing Solutions</h2>
+<p> The idea of infinitely zooming images has been around for almost a decade, and many artists have taken advantage of it (here’s a cool example: <a href="https://endlesspaper.net/the.ogarno/?id=xENNMq3">Endless Paper Art</a>). This way, artists aren’t constrained by the size of the canvas and users also have an enjoyable experience of zooming into different parts of the drawing to discover new scenes. This is all cool but looking from the user’s perspective, many times there are dead ends and the image is constrained to what the artist wanted them to see. What if we could create a space where you can take any image, drawing or real-life, and explore it to your heart’s content?</p>
+
 <h3><a href="https://powers-of-10.github.io/">Generative Powers of 10</a></h3>
 <p>A multi-scale diffusion model that generates a seamless, zooming video given a unique text/prompt at each level. This paper uses a pre-trained diffusion model to deniose the noisy inputs and merge into a clean image using multi-resolution blending.</p>
 <a href="https://powers-of-10.github.io/"><img src="powers-of-10.png" width="1280" height="361" alt="Generative Powers of 10 uses multi-resolution blending to combine views at three scales."></a>
