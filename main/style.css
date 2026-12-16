@@ -25,39 +25,42 @@ a {
 }
 a:hover { color: var(--accent); text-decoration-color: currentColor; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
-header { border-bottom: 1px solid var(--line); }
-nav {
-  display: flex;
-  align-items: center;
-  gap: 28px;
-  max-width: 1360px;
-  margin: auto;
-  padding: 25px 48px;
-  font-size: 13px;
-  line-height: 1.4;
-}
-nav a { text-decoration: none; }
-.brand {
-  margin-right: auto;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: .09em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
 main { width: min(100% - 96px, 1040px); margin: auto; }
 h1, h2, h3, h4 { font-weight: 400; text-wrap: balance; }
+.cover {
+  background: linear-gradient(90deg, #03040599, #03040570 42%, transparent 68%),
+              #030405 url("galaxy.webp") center 46% / cover no-repeat;
+  color: var(--paper);
+  margin-bottom: clamp(44px, 6vw, 84px);
+  padding: clamp(64px, 8vw, 132px) 0;
+}
+.title-block { width: min(100% - 96px, 1040px); margin: auto; }
 h1 {
-  margin: 110px 0 18px;
-  font-size: clamp(58px, 8.6vw, 116px);
+  margin: 0;
+  max-width: 9em;
+  font-size: clamp(54px, 7vw, 98px);
   line-height: .99;
-  letter-spacing: -.065em;
+  letter-spacing: -.055em;
 }
 .authors {
-  margin: 26px 0 112px;
-  color: var(--muted);
-  font-size: 15px;
+  margin: 28px 0 0;
+  max-width: 45ch;
+  font-size: 16px;
   line-height: 1.6;
+  text-shadow: 0 1px 5px #000;
+}
+@media (max-width: 1000px) {
+  .title-block { width: calc(100% - 64px); }
+}
+@media (max-width: 700px) {
+  .cover {
+    padding: 200px 0 36px;
+    background: linear-gradient(transparent 20%, #030405d9 58%, #030405 100%),
+                #030405 url("galaxy.webp") 79% top / auto 365px no-repeat;
+  }
+  .title-block { width: calc(100% - 48px); }
+  h1 { font-size: clamp(40px, 10vw, 62px); }
+  .authors { font-size: 14px; margin-top: 20px; }
 }
 h2 {
   margin: 104px 0 36px;
@@ -184,19 +187,11 @@ footer {
 footer a { text-decoration: none; }
 footer a:hover { text-decoration: underline; }
 @media (max-width: 1000px) {
-  nav { padding: 22px 32px; gap: 16px 24px; flex-wrap: wrap; }
-  .brand { width: 100%; }
   main { width: calc(100% - 64px); }
-  h1 { margin-top: 84px; }
-  .authors { margin-bottom: 80px; }
 }
 @media (max-width: 600px) {
   body { font-size: 16px; }
-  nav { padding: 20px 24px; gap: 14px 20px; font-size: 12px; }
-  .brand { margin-bottom: 4px; }
   main { width: calc(100% - 48px); }
-  h1 { margin-top: 64px; font-size: clamp(46px, 12vw, 68px); letter-spacing: -.06em; }
-  .authors { font-size: 13px; margin: 22px 0 64px; max-width: 34ch; }
   h2 { margin-top: 68px; padding-top: 22px; font-size: 30px; }
   h3 { font-size: 25px; margin-top: 40px; }
   h4 { font-size: 20px; margin-top: 32px; }
@@ -212,3 +207,17 @@ footer a:hover { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+/* Adapt the numbered layout to the new method headings. */
+.steps > li > h3 { margin: 0; font: inherit; letter-spacing: inherit; }
+.steps > li > p, .steps blockquote {
+  font-size: 1rem;
+  line-height: 1.7;
+  letter-spacing: normal;
+  margin: 1em 0 0;
+}
+.steps blockquote p, .steps q { margin: 0; }
+.steps cite { color: var(--muted); font-size: .875rem; }
+.intro { font-size: clamp(21px, 2.5vw, 30px); line-height: 1.35; }
+.claim + p { margin-top: 12px; }
+.inspiration p { padding: 0 24px; }

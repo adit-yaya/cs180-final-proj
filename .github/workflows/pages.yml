@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['index.html', 'main/**', 'Generative_Zoom.ipynb', '.github/workflows/pages.yml']
+    paths: ['index.html', 'main/**', '.github/workflows/pages.yml']
 permissions:
   contents: read
   pages: write
@@ -33,9 +33,6 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Refresh read-only notebook preview
-        run: |
-          jq 'del(.cells[].outputs, .cells[].execution_count)' Generative_Zoom.ipynb > main/Generative_Zoom.ipynb
       - uses: actions/upload-pages-artifact@v3
         with:
           path: main
