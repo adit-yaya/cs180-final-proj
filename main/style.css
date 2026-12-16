@@ -219,5 +219,21 @@ footer a:hover { text-decoration: underline; }
 .steps blockquote p, .steps q { margin: 0; }
 .steps cite { color: var(--muted); font-size: .875rem; }
 .intro { font-size: clamp(21px, 2.5vw, 30px); line-height: 1.35; }
-.claim + p { margin-top: 12px; }
-.inspiration p { padding: 0 24px; }
+.inspiration { margin-top: 32px; }
+.writeup { display: none; }
+.draft .writeup {
+  display: block;
+  margin: 16px 0 0;
+  padding: 12px 18px;
+  border-left: 3px solid #b77c34;
+  background: #f7eedc;
+  color: #65471e;
+  font: 400 16px/1.5 var(--font);
+  letter-spacing: normal;
+}
+.writeup strong {
+  margin-right: 10px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}

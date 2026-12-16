@@ -6,6 +6,12 @@
 <title>Infinite Generative Zoom · CS 180</title>
 <link rel="stylesheet" href="https://use.typekit.net/jon4svx.css">
 <link rel="stylesheet" href="style.css">
+<script>
+  if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) ||
+      location.protocol === 'file:' || new URLSearchParams(location.search).has('draft')) {
+    document.documentElement.classList.add('draft');
+  }
+</script>
 </head>
 <body>
 <div class="cover" id="top">
@@ -21,18 +27,14 @@
 <iframe loading="lazy" title="The deepest drawing ever by Jesse Martin" src="https://www.youtube-nocookie.com/embed/Yal8EEgdiGQ" allowfullscreen></iframe>
 <a href="https://www.youtube.com/watch?v=Yal8EEgdiGQ">The deepest drawing ever</a> · Jesse Martin
 
-<p class="claim">What if you could zoom into any image, anywhere, in real time?</p>
-<p>We decided to try it with generative models.</p>
-
-<details class="inspiration"><summary>More about infinite zoom art</summary>
-<p> The idea of infinitely zooming images has been around for almost a decade, and many artists have taken advantage of it (here’s a cool example: <a href="https://endlesspaper.net/the.ogarno/?id=xENNMq3">Endless Paper Art</a>). This way, artists aren’t constrained by the size of the canvas and users also have an enjoyable experience of zooming into different parts of the drawing to discover new scenes. This is all cool but looking from the user’s perspective, many times there are dead ends and the image is constrained to what the artist wanted them to see. What if we could create a space where you can take any image, drawing or real-life, and explore it to your heart’s content?</p>
-</details>
+<p class="inspiration">The idea of infinitely zooming images has been around for almost a decade, and many artists have taken advantage of it (here’s a cool example: <a href="https://endlesspaper.net/the.ogarno/?id=xENNMq3">Endless Paper Art</a>). This way, artists aren’t constrained by the size of the canvas and users also have an enjoyable experience of zooming into different parts of the drawing to discover new scenes. This is all cool but looking from the user’s perspective, many times there are dead ends and the image is constrained to what the artist wanted them to see. What if we could create a space where you can take any image, drawing or real-life, and explore it to your heart’s content?</p>
+<p class="claim">We decided to try it with generative models.</p>
 
 <h3><a href="https://www.eamesoffice.com/the-work/powers-of-ten/">Powers of Ten</a> (1977)</h3>
-<!-- Introduce the Eames film and its changes of scale. -->
+<aside class="writeup"><strong>To write</strong> Introduce the Eames film and its changes of scale.</aside>
 
 <h3><a href="https://powers-of-10.github.io/">Generative Powers of 10</a></h3>
-<!-- Explain joint denoising across scales and multi-resolution blending. -->
+<aside class="writeup"><strong>To write</strong> Explain joint denoising across scales and multi-resolution blending.</aside>
 <a href="https://powers-of-10.github.io/"><img src="powers-of-10.png" width="1280" height="361" alt="Generative Powers of 10 uses multi-resolution blending to combine views at three scales."></a>
 
 <h4>What happens when you reach the last frame?</h4>
@@ -45,31 +47,31 @@
 
 <ol class="steps">
 <li><h3>Choosing where to zoom</h3>
-<!-- Describe the click coordinates, crop bounds and 2× or 4× zoom. -->
+<aside class="writeup"><strong>To write</strong> Describe the click coordinates, crop bounds and 2× or 4× zoom.</aside>
 </li>
 <li><h3>Preparing the crop</h3>
-<!-- Describe Lanczos upsampling and sharpening. -->
+<aside class="writeup"><strong>To write</strong> Describe Lanczos upsampling and sharpening.</aside>
 </li>
 <li><h3>Generating the prompt</h3>
-<!-- Describe Qwen, the previous prompt and the variation setting. -->
+<aside class="writeup"><strong>To write</strong> Describe Qwen, the previous prompt and the variation setting.</aside>
 <blockquote><p><q>White water cascades between moss-covered jungle cliffs, surrounded by emerald ferns; inside a wet crevice beside the falls, a tiny tree frog clings to tangled roots.</q></p>
 <cite>Illustrative prompt for a waterfall crop</cite></blockquote>
 </li>
 <li><h3>PixelDistill and four-step generation</h3>
-<!-- Explain the four-step generator and the one to three refinement steps used for a crop (two by default). -->
+<aside class="writeup"><strong>To write</strong> Explain the four-step generator and the one to three refinement steps used for a crop (two by default).</aside>
 </li>
 <li><h3>Blending the new view</h3>
-<!-- Describe the zoom animation, cosine feathering and fade. -->
+<aside class="writeup"><strong>To write</strong> Describe the zoom animation, cosine feathering and fade.</aside>
 </li>
 <li><h3>Repeating the zoom</h3>
-<!-- Describe how the result becomes the next input and how to backtrack. -->
+<aside class="writeup"><strong>To write</strong> Describe how the result becomes the next input and how to backtrack.</aside>
 </li>
 </ol>
 </section>
 
 <section aria-labelledby="reflections">
 <h2 id="reflections">Takeaways and Reflections</h2>
-<!-- Discuss latency, detail versus consistency, and drift over repeated zooms. -->
+<aside class="writeup"><strong>To write</strong> Discuss latency, detail versus consistency, and drift over repeated zooms.</aside>
 </section>
 
 <h2 id="demo">Demo</h2>
