@@ -3,16 +3,30 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['main/**', 'Generative_Zoom.ipynb', '.github/workflows/pages.yml']
+    paths: ['index.html', 'main/**', 'Generative_Zoom.ipynb', '.github/workflows/pages.yml']
 permissions:
   contents: read
   pages: write
   id-token: write
 concurrency:
-  group: pages
+  group: project-website
   cancel-in-progress: false
 jobs:
+  source:
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.pages.outputs.mode }}
+    steps:
+      - id: pages
+        name: Check whether Pages uses GitHub Actions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mode=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
   publish:
+    needs: source
+    if: needs.source.outputs.mode == 'workflow'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
