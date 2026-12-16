@@ -54,7 +54,7 @@
 <aside class="writeup"><strong>To write</strong> Describe Lanczos upsampling and sharpening.</aside>
 </li>
 <li><h3>Generating the prompt</h3>
-<aside class="writeup"><strong>To write</strong> Describe Qwen, the previous prompt and the variation setting.</aside>
+<p>We pass the selected crop to Qwen3-VL-2B-Instruct (one of the smallest language models we could find that has multimodal understanding) to generate a short prompt for the next zoom level. Qwen also receives the prompt that produced the current image, giving it context when the crop is too small or blurry to recognize on its own. It describes the visible scene and suggests one plausible finer detail. The variation setting controls how adventurous that detail can be: Gentle refines existing textures, Medium may uncover a small hidden feature, and Surprising encourages a more imaginative interpretation grounded in the crop. This lets the prompt evolve as we zoom, without requiring the user to write a new description at every level.</p>
 <blockquote><p><q>White water cascades between moss-covered jungle cliffs, surrounded by emerald ferns; inside a wet crevice beside the falls, a tiny tree frog clings to tangled roots.</q></p>
 <cite>Illustrative prompt for a waterfall crop</cite></blockquote>
 </li>
