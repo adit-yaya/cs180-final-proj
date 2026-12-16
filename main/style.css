@@ -110,29 +110,15 @@ li::marker { color: var(--muted); }
   line-height: 1.4;
   letter-spacing: -.025em;
 }
-.steps { margin: 40px 0 0; padding-left: 2.1em; list-style: decimal-leading-zero; }
-.steps > li {
-  border-top: 1px solid var(--line);
-  margin: 0;
-  padding: 28px 0 26px 18px;
+.steps h3 {
+  margin: 40px 0 0;
   font-size: 25px;
   font-weight: 400;
   line-height: 1.35;
   letter-spacing: -.02em;
 }
-.steps > li::marker { font-size: 13px; font-weight: 400; letter-spacing: .04em; }
-.steps ul {
-  margin: 18px 0 0;
-  padding-left: 1.1em;
-  list-style: disc;
-  font-size: 17px;
-  font-weight: 400;
-  line-height: 1.75;
-  letter-spacing: normal;
-}
-.steps ul ul { margin-top: 12px; list-style: circle; }
-.steps ul li { margin: 12px 0; padding-left: .25em; }
-.steps ul li:last-child { margin-bottom: 0; }
+.steps p { margin: 1em 0 0; }
+
 q {
   display: block;
   margin: 24px 0;
@@ -195,9 +181,8 @@ footer a:hover { text-decoration: underline; }
   h2 { margin-top: 68px; padding-top: 22px; font-size: 30px; }
   h3 { font-size: 25px; margin-top: 40px; }
   h4 { font-size: 20px; margin-top: 32px; }
-  .limits, .steps ul { font-size: 15px; }
-  .steps { padding-left: 1.6em; }
-  .steps > li { padding-left: 10px; font-size: 22px; }
+  .limits { font-size: 15px; }
+  .steps h3 { font-size: 22px; }
   q { padding-left: 16px; }
   .bar { padding: 20px; align-items: flex-start; flex-direction: column; gap: 14px; }
   summary { padding: 18px 20px; font-size: 14px; }
@@ -208,32 +193,5 @@ footer a:hover { text-decoration: underline; }
   html { scroll-behavior: auto; }
 }
 
-/* Adapt the numbered layout to the new method headings. */
-.steps > li > h3 { margin: 0; font: inherit; letter-spacing: inherit; }
-.steps > li > p, .steps blockquote {
-  font-size: 1rem;
-  line-height: 1.7;
-  letter-spacing: normal;
-  margin: 1em 0 0;
-}
-.steps blockquote p, .steps q { margin: 0; }
-.steps cite { color: var(--muted); font-size: .875rem; }
 .intro { font-size: clamp(21px, 2.5vw, 30px); line-height: 1.35; }
 .inspiration { margin-top: 32px; }
-.writeup { display: none; }
-.draft .writeup {
-  display: block;
-  margin: 16px 0 0;
-  padding: 12px 18px;
-  border-left: 3px solid #b77c34;
-  background: #f7eedc;
-  color: #65471e;
-  font: 400 16px/1.5 var(--font);
-  letter-spacing: normal;
-}
-.writeup strong {
-  margin-right: 10px;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: .08em;
-}

@@ -6,12 +6,6 @@
 <title>Infinite Generative Zoom · CS 180</title>
 <link rel="stylesheet" href="https://use.typekit.net/jon4svx.css">
 <link rel="stylesheet" href="style.css">
-<script>
-  if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) ||
-      location.protocol === 'file:' || new URLSearchParams(location.search).has('draft')) {
-    document.documentElement.classList.add('draft');
-  }
-</script>
 </head>
 <body>
 <div class="cover" id="top">
@@ -23,65 +17,52 @@
 </div>
 <main>
 <section id="problem" aria-label="Inspiration">
-<p class="intro">Remember those infinite zoom videos that were everywhere during COVID?</p>
 <iframe loading="lazy" title="The deepest drawing ever by Jesse Martin" src="https://www.youtube-nocookie.com/embed/Yal8EEgdiGQ" allowfullscreen></iframe>
-<a href="https://www.youtube.com/watch?v=Yal8EEgdiGQ">The deepest drawing ever</a> · Jesse Martin
-
-<p class="inspiration">The idea of infinitely zooming images has been around for almost a decade, and many artists have taken advantage of it (here’s a cool example: <a href="https://endlesspaper.net/the.ogarno/?id=xENNMq3">Endless Paper Art</a>). This way, artists aren’t constrained by the size of the canvas and users also have an enjoyable experience of zooming into different parts of the drawing to discover new scenes. This is all cool but looking from the user’s perspective, many times there are dead ends and the image is constrained to what the artist wanted them to see. What if we could create a space where you can take any image, drawing or real-life, and explore it to your heart’s content?</p>
-<p class="claim">We decided to try it with generative models.</p>
-
+<p class="inspiration">The idea of infinitely zooming images has been around for almost a decade, and many artists have taken advantage of it (here’s another cool example: <a href="https://endlesspaper.net/the.ogarno/?id=xENNMq3">Endless Paper Art</a>). Instead of artists being constrained by the size of a physical canvas, they use digital tools to build works that contain worlds within worlds and seem to zoom in and out endlessly. It creates quite an enjoyable experience for observers, digging around for the next rabbit hole to go down and trying to discover new scenes hidden in details. Unfortunately, all good things must come to an end. A tired artist can only draw so much before the image inevitably hits dead ends and the user’s exploration is prematurely suspended. Everything is also put together beforehand, and there’s also no room for an observer to add or create to the canvas as they please. What if someone really wanted to look through a specific window, but couldn’t? What if we could create a space where you can take ANY image, and explore it to your heart’s content, and it all unfolds right in front of you?</p>
+<p class="claim">We decided to try it with generative models. With infinite generative zoom, we create a real-time, interactive take on the image exploration experience. </p>
 <h3><a href="https://www.eamesoffice.com/the-work/powers-of-ten/">Powers of Ten</a> (1977)</h3>
-<p>The idea of infinite Zoom in media originates in Charles and Ray Eames' short film powers of ten (1977). Starting from a picnic in Chicago, the film travels outward into the universe, and then travels inward to the scale of skin cells. Its approach inspired later works such as <em>Cosmic Eye</em>, which went viral in 2016. These are not generative methods.</p>
+<p>The idea of infinite Zoom in media originates in Charles and Ray Eames' short film powers of ten (1977). Starting from a picnic in Chicago, the film travels outward into the universe, and then travels inward to the scale of skin cells. Its approach inspired later works such as <em>Cosmic Eye</em>, which went viral in 2016. Obviously, these are not generative methods, and they rely on photographs and paintings from artists. </p>
 <iframe loading="lazy" title="Powers of Ten (1977)" src="https://www.youtube-nocookie.com/embed/0fKBhvDjuy0?start=40" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-
-<h3><a href="https://powers-of-10.github.io/">Generative Powers of 10</a></h3>
-<p>Inspired by the film Powers of Ten, Generative Powers of Ten generates a seamless, zooming video given a unique text prompt at each level. The project uses a pre-trained diffusion model to denoise the noisy inputs and merge into a clean image using multi-resolution blending. At each step, it blends overlapping regions across the varying scales, and then uses the consistent results to guide the next denoising step. If we iterate on this process, we can form a stack of images that can be rendered smoothly as a continuous zoom!</p>
+<h3><a href="https://powers-of-10.github.io/">Generative Powers of </a>Ten</h3>
+<p>Inspired by the film Powers of Ten, Generative Powers of Ten generates a seamless, zooming video given a unique text prompt at each level, allowing people to make zoom videos of whatever they please. The project uses a pre-trained diffusion model and multi-resolution blending to synthesize continuous, clean zooms. At each step, all the requested images are generated, overlapping regions across the varying image scales, and then consistent results are used to guide the next denoising step. If we iterate on this process, we can form a stack of images that can be rendered smoothly as a continuous zoom!</p>
 <a href="https://powers-of-10.github.io/"><img src="powers-of-10.png" width="1280" height="361" alt="Generative Powers of 10 uses multi-resolution blending to combine views at three scales."></a>
-<p>However, there are limitations and drawbacks to this approach. Prior to zooming in, images in each level are computed and determined, which results in one fixed path and fixed depth. The zoom will eventually hit a dead end since the ending layer is already predetermined. Moreover, each level requires a prompt written in advance that aligns with every level before and after so the zoom is smooth and consistent. Lastly, it runs full diffusion sampling for all N levels, with syncs at each step, which is slow and memory intensive.</p>
-
-<h4>What happens when you reach the last frame?</h4>
-<p>The zoom path and depth are fixed ahead of time. We wanted to let you pick any point and generate the next view on demand.</p>
+<p>However, there are limitations and drawbacks to this approach. Prior to zooming in, images in each level are pre-computed and pre-determined, which results in one fixed path and fixed depth. The zoom will eventually hit a dead end since the ending layer is already predetermined. Moreover, each level requires a prompt written in advance that aligns with every level before and after so the zoom is smooth and consistent. Lastly, it runs full diffusion sampling for all N levels, with syncs at each step, which is slow and memory intensive.</p>
 </section>
-
 <section aria-labelledby="method">
 <h2 id="method">Our Method</h2>
-<p class="overview">Click a point → crop and enlarge → generate a prompt → refine the image → blend and repeat.</p>
-
-<ol class="steps">
-<li><h3>Choosing where to zoom</h3>
-<aside class="writeup"><strong>To write</strong> Describe the click coordinates, crop bounds and 2× or 4× zoom.</aside>
-</li>
-<li><h3>Preparing the crop</h3>
-<aside class="writeup"><strong>To write</strong> Describe Lanczos upsampling and sharpening.</aside>
-</li>
-<li><h3>Generating the prompt</h3>
+<p>Here’s our Infinite Generative Zoom methodology! We present a realtime, interactive system for users to zoom into any image, endlessly. </p>
+<div class="steps">
+<h3>Choosing where to zoom</h3>
+<p>You begin by uploading an image to the system, and then, you can click on wherever you want to zoom into and explore! </p>
+<h3>Preparing the crop</h3>
+<p>Once the user clicks a location, we take a crop around the point that is one quarter the size of the original image, corresponding to a 4x zoom. If the user clicks too close to the edge of the image, we shift the center inwards so we don’t have to deal with boundary effects. Next, we use an upsampling operation (in this case, Lanczos interpolation) to bring the image up to 1024x1024. Since upsampling can’t recover high frequency information, the image gets blurred. To slightly compensate for this, we apply an unsharp mask from Project 2. It doesn’t recover the lost frequencies, but this gives the generative model a sharper starting point and helps preserve edges and high structural information before adding noise. </p>
+<h3>Generating the prompt</h3>
 <p>We pass the selected crop to Qwen3-VL-2B-Instruct (one of the smallest language models we could find that has multimodal understanding) to generate a short prompt for the next zoom level. Qwen also receives the prompt that produced the current image, giving it context when the crop is too small or blurry to recognize on its own. It describes the visible scene and suggests one plausible finer detail. The variation setting controls how adventurous that detail can be: Gentle refines existing textures, Medium may uncover a small hidden feature, and Surprising encourages a more imaginative interpretation grounded in the crop. This lets the prompt evolve as we zoom, without requiring the user to write a new description at every level.</p>
-<blockquote><p><q>White water cascades between moss-covered jungle cliffs, surrounded by emerald ferns; inside a wet crevice beside the falls, a tiny tree frog clings to tangled roots.</q></p>
-<cite>Illustrative prompt for a waterfall crop</cite></blockquote>
-</li>
-<li><h3>PixelDistill and four-step generation</h3>
-<aside class="writeup"><strong>To write</strong> Explain the four-step generator and the one to three refinement steps used for a crop (two by default).</aside>
-</li>
-<li><h3>Blending the new view</h3>
-<aside class="writeup"><strong>To write</strong> Describe the zoom animation, cosine feathering and fade.</aside>
-</li>
-<li><h3>Repeating the zoom</h3>
-<aside class="writeup"><strong>To write</strong> Describe how the result becomes the next input and how to backtrack.</aside>
-</li>
-</ol>
+<p>Example prompt: White water cascades between moss-covered jungle cliffs, surrounded by emerald ferns; inside a wet crevice beside the falls, a tiny tree frog clings to tangled roots.</p>
+<h3>Four-step generator</h3>
+<p>Once we have our crop and the prompt, we want to generate the new details! To do so, we use the SDEdit-style approach we learned about in Project 3: we add noise back to the image, then denoise it with a diffusion model with some prompt conditioning. We want to use a lightweight, fast diffusion model that can run in almost realtime. It turns out that people have worked extensively on distillation for diffusion models, which takes a model that generally generates images over many denoising steps and uses it to train a model that generates similar images in much fewer steps (often 1-4). In our case, we use a 4-step LoRA adaptation of <a href="https://huggingface.co/speridlabs/iris-3b">Iris-3B</a> that generates pixel-space images. We chose it for its speed (images in ~0.5seconds) and high quality generations (and also because Aditya worked on developing it!). More details on the model and how it was trained are in <a href="https://arxiv.org/pdf/2612.03511">this paper</a>. The last thing to choose is how much noise we add back to the image so that the model can exercise its creativity while not removing too much of the original crop. From Project 3, we observed that high levels of renoising can lead to denoised images that are completely different from where we started, while not enough noise leads to the image not changing at all. Since our diffusion model runs in 4 steps, we had 3 options:. We found that a noise level of 0.8, corresponding to 2 denoising steps after renoising, worked the best for adding new features to explore while adhering to the original structure. </p>
+<h3>Blending the new view</h3>
+<p>While all of this computation happens in the background, we’ve been slowly zooming into the existing selected crop. This helps mask the inference time latency and create a continuous zooming experience, since we want the application to feel realtime and have minimal waiting periods. Once generation is complete, we gradually fade in the newly generated image while completing the zoom. In order to prevent visible seams between the generated image and the original crop, we apply cosine feathering along a 64-pixel-wide border. This resulting view becomes the starting point for subsequent zooms!</p>
+<h3>Repeating the zoom</h3>
+<p>You can click wherever you want, and the whole process repeats!</p>
+</div>
+<h3>Other Features</h3>
+<p>We decided to add a few fun features to make the experience more engaging: </p>
+<p>First, you may accidentally click on the wrong spot or find that the generated content is unsatisfying. We decided to cache the last three presented images and include a “Go back!” button, which lets users zoom back out to the previous image and click a new location. This helps make it feel like you are really adventuring through different zooms and brought back the same sense of exploration as the Endless Paper Art site. </p>
+<p>Secondly, after lots and lots of zooming, there may just not be much more to generate and the scene becomes a solid color. We included an “escape” button to have Qwen generate a completely new scene to explore based on what is present in the image rather than based on a selected crop. This doesn’t yet work great, so it definitely requires some more tuning. </p>
+<p>Users are also able to tweak parameters around the number of denoising steps, the strength of the unsharp mask, see metrics and previous prompts, alongside the Qwen creativity settings.  </p>
 </section>
-
 <section aria-labelledby="reflections">
 <h2 id="reflections">Takeaways and Reflections</h2>
-<aside class="writeup"><strong>To write</strong> Discuss latency, detail versus consistency, and drift over repeated zooms.</aside>
+<p>Working on Infinite Generative Zoom was really interesting, and a lot of fun. One of the biggest challenges we faced was getting the models to run fast enough for real time interaction. Especially when we first started working on the project, there would be a noticeable delay, which makes it unsatisfying to use. Most of our subsequent development work therefore went to optimizing the system and finding the fastest possible models and ways to do things. Similarly, another challenge we faced was generating good prompts to add new detail to the crop, while keeping substantial elements of the original image. This took some amount of prompt engineering and understanding Qwen’s general preferences and quirks on images. Also, it was cool to apply something we learned in Project 2: when enlarging crops led to generated zooms being blurry, we used an unsharp mask to highlight the edges before generating new detail. Finally, the end product was quite cool to play around with and made the project feel very rewarding. Being able to click into a subsection of an image, even images we have taken, and watching it generate novel and sharp details on the fly is an awesome experience. Overall, Infinite Generative Zoom was a great exploration into realtime machine learning, visual and multimodal interactive technology, more image processing fundamentals, and some of the key considerations surrounding performant AI software. Ultimately we feel like we did a pretty good job at getting every click to feel instant (of course, given the right amount of compute). The project is ultimately a way to let anyone be creative with and curious about images, and a great way to cap off CS180. We hope you enjoy messing around with it!</p>
 </section>
 
-<h2 id="demo">Demo</h2>
+<h2 id="demo">Demo Video!</h2>
 <iframe title="Infinite Generative Zoom demo video" src="https://drive.google.com/file/d/1VcRN2Kj1Xb2YwBKgW1TxTm2xbnQ-yHyF/preview" allowfullscreen></iframe>
 <h2 id="notebook">Try it in Colab</h2>
 <ol>
 <li>Open the <a href="https://drive.google.com/file/d/199T2VONipk5JovwAxzrVH7CHT-1vCsMd/view?usp=sharing"><strong>diffusion model weights on Google Drive</strong></a> and save <code>mixtillation_BB_ema_6k.pt</code> at the top level of <a href="https://drive.google.com/drive/my-drive">My Drive</a>. If you use a subfolder, update <code>checkpoint_path</code> in <strong>Set up PixelDistill from Google Drive</strong> before running the notebook.</li>
-<li>Open the notebook and select <strong>Runtime → Change runtime type → L4 or A100</strong>. Choose <strong>Runtime → Run all</strong> and allow Colab to mount your Drive.</li>
+<li>Open the notebook and select <strong>Runtime → Change runtime type → G4 (preferred), A100, or L4</strong>. Choose <strong>Runtime → Run all</strong> and allow Colab to mount your Drive.</li>
 <li>Check that the setup cell prints <strong>PixelDistill checkpoint:</strong> followed by the file path. Leave <code>warmup_backend</code> set to <code>pixeldistill</code>.</li>
 <li>Then, upload a photo and click somewhere to zoom! You can keep clicking to keep zooming and exploring. Open Settings to make any tweaks that you like.</li>
 </ol>
