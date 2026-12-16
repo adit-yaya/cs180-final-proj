@@ -1,0 +1,29 @@
+name: Project website
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['main/**', 'Generative_Zoom.ipynb', '.github/workflows/pages.yml']
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refresh read-only notebook preview
+        run: |
+          jq 'del(.cells[].outputs, .cells[].execution_count)' Generative_Zoom.ipynb > main/Generative_Zoom.ipynb
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: main
+      - id: deploy
+        uses: actions/deploy-pages@v4

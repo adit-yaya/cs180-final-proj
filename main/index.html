@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generative Zoom · CS 180</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+<nav aria-label="Project"><a class="brand" href="#top">CS180 Project Artifact</a>
+<a href="#top">Home</a><a href="#problem">Problem + Existing Solutions</a><a href="#method">Our Method</a><a href="#demo">Demo</a><a href="#notebook">Colab</a></nav>
+</header>
+<main>
+<h1>Generative Zoom</h1>
+<p class="authors">Aditya Anantaraman, Manav Aggarwal, Vishwas Charan, Catherine Zhang</p>
+<h2 id="problem">Problem + Existing Solutions</h2>
+<h3><a href="https://powers-of-10.github.io/">Generative Powers of 10</a></h3>
+<p>A multi-scale diffusion model that generates a seamless, zooming video given a unique text/prompt at each level. This paper uses a pre-trained diffusion model to deniose the noisy inputs and merge into a clean image using multi-resolution blending.</p>
+<a href="https://powers-of-10.github.io/"><img src="powers-of-10.png" width="1280" height="361" alt="Generative Powers of 10 uses multi-resolution blending to combine views at three scales."></a>
+<p class="label">Limitations:</p>
+<ul class="limits"><li>Offline and precomputed: predetermined and not interactive</li>
+<li>Fixed zoom path: cannot zoom into regions that have not been computed</li>
+<li>Fixed depth: you hit a dead end at the last level, no further exploration</li>
+<li>Prompt per level: needs prompts that align with each other at each level, manually written</li>
+<li>Slow and Memory: Full diffusion sampling for all N levels, syncs at each step</li></ul>
+<p class="claim">We generate on demand, wherever the user zooms, with no fixed depth and no per-level prompts.</p>
+<h4>Other examples: Infinite Zoom Painting</h4>
+<iframe loading="lazy" title="The deepest drawing ever by Jesse Martin" src="https://www.youtube-nocookie.com/embed/Yal8EEgdiGQ" allowfullscreen></iframe>
+<a href="https://www.youtube.com/watch?v=Yal8EEgdiGQ">The deepest drawing ever</a> · Jesse Martin
+<h2 id="method">Our Method</h2>
+<h4>Approach</h4>
+<p>Input: any image --> Output: interactive infinite zoom into the image </p>
+<p>The zoom algorithm is repeated for each click: pick a spot → prepare the crop → describe it → generate detail → blend in</p>
+<ol class="steps"><li>Choose your adventure<ul><li>The user uploads any image (i.e. a photo, drawing, screenshot) and clicks the area of desired zoom. The upload is center cropped to a square and displayed at 1024×1024.</li>
+<li>Nothing is precomputed. We only generate the part of the scene the user actually visits, so the exploration path is unique.</li></ul></li>
+<li>Prepare the crop<ul><li>Crop a square window centered on the click: 1/4 of the current view's width by default (4× zoom, 256×256 px), 1/2 at 2× zoom (512×512 px). At edges, the window shifts inward to stay inside the frame. Enlarge the crop to the generator's working resolution, 1024×1024, with Lanczos resampling.</li>
+<li>Enlarging == blurry: at 4×, one pixel becomes a 4×4 block. Sharpen the block to reduce blur and restores edges and details (radius 1.5 px, amount 150%, threshold 3).</li></ul></li>
+<li>Describe contents at that patch<ul><li>Pass the crop to Qwen3-VL-2B-Instruct, a small vision-language model, at original size without sharpening. With the prompt, Qwen also receives:<ul><li>the prompt that produced the current view, so it knows what the surface is regardless of how crop looks, and</li><li>a detail variation setting (gentle, medium or surprising), which also sets its sampling temperature (0.65, 0.85 or 1.0).</li></ul></li>
+<li>Qwen writes a short prompt with two parts: a description of what is visible (objects, colors, materials, lighting) and one plausible new detail one zoom level deeper. For example: <span class="edit">EXAMPLE HERE</span><ul><li>This replaces the hand-written prompt for each level that earlier methods such as Generative Powers of Ten require, and keeps the new detail tied to whatever the user zoomed into. We chose the 2B model over the 4B model because it adds only <span class="edit">[~X ms]</span> per step.</li></ul></li></ul></li>
+<li>Generate new detail<ul><li>PixelDistill, <span class="edit">our LoRA distilled onto Iris-3B confirm this is right),</span> generates the zoomed view at 1024×1024 directly in pixel space. Skip the VAE(Variational Autoencoder) so fine details aren't lost to encoding. The default setting is 2 steps, about <span class="edit">[200? ms] on an L4.</span><ul><li>Partially noise and denoise crop, maintain color and structure (low-freq)</li><li>Prompt adds novel details</li></ul></li>
+<li>Refinement steps (1–3) control the balance between the two. Fewer steps = faithful but blurry; more steps = more new things but drift. <s>See Section [X] for tuning.</s> The seed is fixed at 42 so results are reproducible.</li></ul></li>
+<li>Zoom and blend<ul><li><s class="edit">The view starts zooming as soon as you click, so there's no waiting on a frozen screen.</s> <span class="edit">View starts generating after a few seconds for the model to initialize and warm up.</span> The zoom finishes when generation is complete and new image fades in. A 64 px cosine-feathered border hides the seam during the fade, then the view switches to the full-sharpness image.</li></ul></li>
+<li>Dive deeper<ul><li>The result of the zoom becomes the new starting point for the following zoom, no fixed depth. You can choose to go back and zoom out through the last 3 levels. Small errors can accumulate over many levels. <s>We measure this drift in Section [X].</s></li></ul></li></ol>
+<h2 id="demo">Demo</h2>
+<iframe title="Generative Zoom demo video" src="https://drive.google.com/file/d/1VcRN2Kj1Xb2YwBKgW1TxTm2xbnQ-yHyF/preview" allowfullscreen></iframe>
+<a href="https://drive.google.com/file/d/1VcRN2Kj1Xb2YwBKgW1TxTm2xbnQ-yHyF/view?usp=sharing">Watch on Google Drive ↗</a>
+<h2 id="notebook">Try it in Colab</h2>
+<p>The demo defaults to <strong>PixelDistill · Iris-3B · 1024×1024</strong> and 4× zoom. Choose an <strong>L4 or A100 GPU</strong> in Colab.</p>
+<ol>
+<li>Open the <a href="https://drive.google.com/file/d/199T2VONipk5JovwAxzrVH7CHT-1vCsMd/view?usp=sharing"><strong>PixelDistill weights on Google Drive</strong></a> and save <code>mixtillation_BB_ema_6k.pt</code> at the top level of <a href="https://drive.google.com/drive/my-drive">My Drive</a>. If you use a subfolder, update <code>checkpoint_path</code> in <strong>Set up PixelDistill from Google Drive</strong> before running the notebook.</li>
+<li>Open the notebook and select <strong>Runtime → Change runtime type → L4 or A100</strong>. Choose <strong>Runtime → Run all</strong> and allow Colab to mount your Drive.</li>
+<li>Check that the setup cell prints <strong>PixelDistill checkpoint:</strong> followed by the file path. Leave <code>warmup_backend</code> set to <code>pixeldistill</code>.</li>
+<li>Upload a photo, keep <strong>PixelDistill</strong> selected and click a detail. Click the result to keep exploring. Open Settings to see the prompt used for the last image.</li>
+</ol>
+<p>If Colab starts SD-Turbo, check the GPU and checkpoint path. A T4 or a missing checkpoint triggers this fallback. Rerun the setup and launch cells after correcting the path.</p>
+<div class="book"><div class="bar"><strong>Generative_Zoom.ipynb</strong><a href="https://colab.research.google.com/github/adit-yaya/cs180-final-proj/blob/main/Generative_Zoom.ipynb">Open in Colab ↗</a></div>
+<div id="cells"></div></div>
+<script src="preview.js"></script>
+<footer><a href="#top">Back to top ↑</a><a href="https://github.com/adit-yaya/cs180-final-proj">Source code ↗</a></footer>
+</main>
+</body></html>
